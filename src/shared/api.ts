@@ -612,6 +612,90 @@ export interface ProcessGroupDTO {
   system: boolean;
 }
 
+/** Por que um processo não tem o botão de encerrar. */
+export type MemoryBlock =
+  /** Do macOS: encerrar pode travar o Mac ou desconectar a sessão. */
+  | 'system'
+  /** Serviço do macOS que um app está usando (as páginas do Safari, a VM do Docker): costuma sair com o app. */
+  | 'service'
+  /** De outro usuário do Mac (root, _windowserver): só com senha de administrador. */
+  | 'other-user'
+  /** O próprio MacleanFy, os processos dele e de onde ele veio. */
+  | 'self'
+  /** O shell de um terminal: fecha-se a aba ou a janela. */
+  | 'shell';
+
+export interface MemoryProcessDTO {
+  pid: number;
+  /** Nome do executável ("Google Chrome Helper (Renderer)"); no principal, o nome do app. Nunca o caminho. */
+  name: string;
+  /** Bytes. Pegada (phys_footprint), a coluna "Memória" do Monitor de Atividade; RSS quando `source` é 'rss'. */
+  memory: number;
+  /** % de um núcleo, média do ps. */
+  cpu: number;
+  /** O processo do app: é ele que recebe o pedido para sair. */
+  main: boolean;
+  blocked?: MemoryBlock;
+}
+
+/** Um app (ou um executável) e todos os processos dele, somados. */
+export interface MemoryGroupDTO {
+  /** Identifica o grupo nas leituras: `app:<caminho do .app>` ou `exe:<nome>`. Igual de uma leitura para a outra. */
+  key: string;
+  name: string;
+  /** `app`: há um app aberto, que recebe o pedido para sair; `process`: só processos. */
+  kind: 'app' | 'process';
+  memory: number;
+  cpu: number;
+  /** Do que mais usa memória para o que menos usa. */
+  processes: MemoryProcessDTO[];
+  /** Quantos dos processos o MacleanFy pode encerrar. */
+  endable: number;
+  /** Presente quando nenhum pode: o motivo que vale para o grupo. */
+  blocked?: MemoryBlock;
+}
+
+/** Para onde a memória está indo agora. */
+export interface MemoryReportDTO {
+  at: number;
+  /** `footprint` normalmente; `rss` quando o top não respondeu e os números vieram do ps. */
+  source: 'footprint' | 'rss';
+  /** Do que mais usa para o que menos usa. */
+  groups: MemoryGroupDTO[];
+  /** Soma de todos os processos. Não fecha com `used`: veja a nota da tela. */
+  total: number;
+  count: number;
+  /** "Memória em uso", contada como o cartão Memória conta (vm_stat). */
+  used: number;
+  /** Memória física do Mac. */
+  physical: number;
+  /** Do total, o que é do macOS e de outros usuários (`system` e `other-user`; sem os `service`). */
+  system: number;
+}
+
+/** O que a interface pede para encerrar: só processos de um grupo da última leitura. */
+export interface EndRequestDTO {
+  key: string;
+  pids: number[];
+  /** SIGKILL na hora, sem pedido para sair. */
+  force: boolean;
+}
+
+export interface EndResultDTO {
+  /** Saíram (ou já tinham saído) depois do pedido. */
+  ended: number[];
+  /** Memória que eles usavam na última leitura, somada: aproximada. */
+  freed: number;
+  /** Ainda abertos no fim da espera, ou principais que não receberam o pedido: são os que dá para forçar. */
+  running: number[];
+  /** Dos `running`, os principais a quem não deu para pedir que saíssem (recusado, app não achado, osascript sem resposta). */
+  unasked: number[];
+  /** Não receberam nada: não estavam na última leitura, não podem ser encerrados, mudaram desde ela ou dependiam de um app que não recebeu o pedido. */
+  skipped: number;
+  /** O macOS recusou o pedido (`refused`) ou o sinal (EPERM e outros). */
+  failed: number;
+}
+
 export interface BatteryDTO {
   percent: number;
   charging: boolean;
