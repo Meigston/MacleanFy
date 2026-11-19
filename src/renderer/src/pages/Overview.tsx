@@ -158,7 +158,7 @@ export function Overview() {
       id: 'scan',
       icon: Sparkles,
       title: t('rec.scan.title'),
-      text: t('rec.scan.text'),
+      text: t('rec.scan.text', { count: ALL_CATEGORY_IDS.length }),
       onClick: () => void scan(),
     });
   }
