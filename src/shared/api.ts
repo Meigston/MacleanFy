@@ -8,6 +8,8 @@ import type { PixOption } from './support';
  * Uma regra atravessa as chamadas destrutivas: a interface só devolve
  * identificadores (categoria + caminho) de coisas que o processo principal
  * acabou de listar. Caminho que não veio da última análise é ignorado.
+ * Processos seguem a mesma regra: só pid e grupo da última leitura de memória,
+ * conferidos de novo antes do sinal.
  */
 
 export const CHANNELS = {
@@ -43,6 +45,8 @@ export const CHANNELS = {
   reveal: 'shell:reveal',
   copyPixCode: 'support:copy-pix',
   performanceSample: 'performance:sample',
+  performanceMemory: 'performance:memory',
+  performanceEnd: 'performance:end',
   openActivityMonitor: 'shell:activity-monitor',
   updateState: 'update:state',
   updateChanged: 'update:changed',
@@ -799,6 +803,13 @@ export interface MacleanFyApi {
   };
   performance: {
     sample(): Promise<PerformanceSample>;
+    /** Cada app e os processos dele, com a memória como o Monitor de Atividade mostra. Só lê. */
+    memory(): Promise<MemoryReportDTO>;
+    /**
+     * Só processos que a última leitura mostrou, de um grupo. Sem `force`, o app recebe o pedido para sair
+     * (como o menu Encerrar) e processo sem app recebe SIGTERM; com `force`, SIGKILL. Espera sair antes de voltar.
+     */
+    end(request: EndRequestDTO): Promise<EndResultDTO>;
     openActivityMonitor(): Promise<void>;
   };
   disk: {

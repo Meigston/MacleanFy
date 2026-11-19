@@ -1,2 +1,2 @@
-/* O texto do pedido de Automação, quando o MacleanFy lê a lista "Abrir ao iniciar sessão". */
-"NSAppleEventsUsageDescription" = "O MacleanFy usa os Eventos do Sistema para ler e mudar a lista de apps que abrem ao entrar na conta. Nada muda sem você clicar.";
+/* O texto do pedido de Automação, quando o MacleanFy lê a lista "Abrir ao iniciar sessão" ou pede a um app que saia. */
+"NSAppleEventsUsageDescription" = "O MacleanFy usa eventos da Apple para ler e mudar a lista de apps que abrem ao entrar na conta e para pedir a um app que saia quando você escolhe encerrá-lo. Nada muda sem você clicar.";

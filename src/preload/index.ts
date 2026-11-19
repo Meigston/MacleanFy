@@ -35,6 +35,8 @@ const api: MacleanFyApi = {
   },
   performance: {
     sample: () => ipcRenderer.invoke(CHANNELS.performanceSample),
+    memory: () => ipcRenderer.invoke(CHANNELS.performanceMemory),
+    end: (request) => ipcRenderer.invoke(CHANNELS.performanceEnd, request),
     openActivityMonitor: () => ipcRenderer.invoke(CHANNELS.openActivityMonitor),
   },
   disk: {

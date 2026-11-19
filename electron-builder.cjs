@@ -67,9 +67,10 @@ module.exports = {
     extendInfo: {
       LSMinimumSystemVersion: '12.0',
       NSHumanReadableCopyright: 'Copyright © 2026 Meigston Ramos. Baseado no mac-cleaner-cli (MIT).',
-      // O texto do pedido de Automação; a tradução fica em build/locales.
+      // O texto do pedido de Automação (a lista "Abrir ao iniciar sessão" e o pedido para um app
+      // sair); a tradução fica em build/locales.
       NSAppleEventsUsageDescription:
-        'MacleanFy uses System Events to read and change the list of apps that open when you log in. Nothing changes until you click.',
+        'MacleanFy uses Apple Events to read and change the list of apps that open when you log in, and to ask an app to quit when you choose to. Nothing changes until you click.',
     },
     extraResources: [
       { from: 'build/locales/en.lproj/InfoPlist.strings', to: 'en.lproj/InfoPlist.strings' },

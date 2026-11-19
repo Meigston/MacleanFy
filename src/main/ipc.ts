@@ -32,6 +32,7 @@ import { AiScanner } from './ai/scanner';
 import { DiskMap } from './disk';
 import { Engine } from './engine';
 import { HistoryStore } from './history';
+import { defaultMemoryDeps, MemoryWatch } from './perf/memory';
 import { PerformanceMonitor } from './perf/monitor';
 import { LoginApps, signerOf } from './login-apps';
 import { listStartupItems, readStartupPlists, setStartupEnabled } from './startup';
@@ -102,6 +103,8 @@ export function isAllowedExternal(url: string): boolean {
 export function registerIpc(): void {
   const engine = new Engine();
   const performance = new PerformanceMonitor();
+  // A memória por app e o encerrar. O próprio app e os processos dele nunca entram no que se encerra.
+  const memory = new MemoryWatch(defaultMemoryDeps(() => [process.pid, ...app.getAppMetrics().map((metric) => metric.pid)]));
   const history = new HistoryStore(join(app.getPath('userData'), 'history.json'));
   const rendererFile = pathToFileURL(join(__dirname, '../renderer/index.html')).href;
 
@@ -290,7 +293,10 @@ export function registerIpc(): void {
   });
 
   handle(CHANNELS.performanceSample, () => performance.sample());
-  // O app só lê: encerrar um processo fica com o Monitor de Atividade, que mostra o que se perde.
+  handle(CHANNELS.performanceMemory, () => memory.read());
+  // Não entra no histórico: memória não é espaço em disco.
+  handle(CHANNELS.performanceEnd, (_sender, request: unknown) => memory.end(request));
+  // Os processos da própria conta saem pela lista de Desempenho; o Monitor de Atividade fica para o resto, que pede a senha.
   handle(CHANNELS.openActivityMonitor, async () => {
     await shell.openPath(ACTIVITY_MONITOR);
   });
