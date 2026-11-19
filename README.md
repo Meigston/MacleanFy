@@ -46,8 +46,23 @@ shasum -a 256 ~/Downloads/MacleanFy-arm64.dmg
 
 ## What it does
 
-**Overview.** Disk health, reclaimable space by group, what you have freed so far and
-recommendations on what to clean first.
+**Overview.** Disk health, with the free space in view, reclaimable space by group, what you
+have freed so far and recommendations on what to clean first.
+
+**Performance.** Processor per core, memory and memory pressure, swap, disk, network and
+battery, refreshing every 2 seconds, and where the memory goes: each app with its processes
+added up, which open to show each one, and a button to quit. The app gets a request to quit,
+like its Quit menu, and if anything is unsaved it usually asks before closing. That list is
+read every 5 seconds and can be sorted by memory or by processor. The diagnosis points out why
+your Mac may be slow: memory at its limit, heavy swap, processor busy for minutes, a process
+stuck in a loop, Spotlight indexing, a hot Mac, too many days without a restart. The
+diagnosis only points; quitting always asks for confirmation.
+Further down, what opens on its own: the apps under "Open at Login" and third-party
+background items, with when each one runs and the broken ones, which point to programs that
+no longer exist. The ones that open on their own have a switch to turn them off, only in your
+account and from your next login; system services, which need the administrator password,
+open Login Items in Settings. The "Open at Login" apps only show up after you let MacleanFy
+control System Events, which macOS asks about once.
 
 **Cleaning.** Eighteen categories in five groups. Each one shows its risk level, and you can
 open a category to pick item by item.
@@ -95,6 +110,12 @@ A cleaner deletes files. These are the guards:
 - **The interface does not dictate paths.** The process that deletes only accepts what the
   last scan returned. The interface runs isolated, with no access to Node or the disk.
 - **Uninstalling is reversible.** Apps go to the Trash.
+- **Quitting asks first and only covers what is yours.** The app gets a request to quit, like
+  its Quit menu, and usually asks about unsaved work; quitting a process that isn't the app
+  itself sends the termination signal. Force quit only shows up when the request wasn't
+  enough. macOS processes, other users' processes, terminal shells and MacleanFy itself have
+  no button. The process that quits them only accepts what the last reading showed, checked
+  again right before.
 
 Cleaning a category **is permanent**: files do not go through the Trash.
 

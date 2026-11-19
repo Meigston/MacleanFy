@@ -47,19 +47,24 @@ shasum -a 256 ~/Downloads/MacleanFy-arm64.dmg
 
 ## O que ele faz
 
-**Visão geral.** Saúde do disco, espaço recuperável por grupo, o que já foi liberado e
-recomendações do que limpar primeiro.
+**Visão geral.** Saúde do disco, com o espaço livre à vista, espaço recuperável por grupo, o
+que já foi liberado e recomendações do que limpar primeiro.
 
-**Desempenho.** Processador por núcleo, memória e pressão, swap, disco, rede, bateria e os
-apps que mais pesam, atualizando a cada 2 segundos. O diagnóstico aponta por que o Mac pode
-estar lento — memória no limite, swap alto, processador ocupado há minutos, processo preso
-num laço, Spotlight indexando, Mac quente, dias demais sem reiniciar — sem encerrar nada.
+**Desempenho.** Processador por núcleo, memória e pressão, swap, disco, rede e bateria,
+atualizando a cada 2 segundos, e onde está a memória: cada app com os processos dele somados,
+que abrem para mostrar cada um, e um botão para encerrar. O app recebe o pedido para sair, como
+no menu Encerrar, e, se houver algo sem salvar, costuma perguntar antes de fechar. Essa lista
+é lida a cada 5 segundos e dá para ordenar por memória ou por processador. O diagnóstico
+aponta por que o Mac pode estar lento: memória no limite, swap alto, processador ocupado há
+minutos, processo preso num laço, Spotlight indexando, Mac quente, dias demais sem reiniciar.
+O diagnóstico só aponta, e encerrar sempre pede confirmação.
 Embaixo, o que abre sozinho: os apps de "Abrir ao iniciar sessão" e os itens em segundo
 plano de outros fabricantes, com quando cada um roda e os quebrados, que apontam para
 programas que não existem mais. Os que abrem sozinhos têm um botão para desligar, só na sua
 conta e a partir do próximo login; os serviços do sistema, que pedem a senha de
-administrador, abrem Itens de Início nos Ajustes. A lista dos apps só aparece depois que
-você deixa o MacleanFy controlar os Eventos do Sistema, que o macOS pergunta uma vez.
+administrador, abrem Itens de Início nos Ajustes. Os apps de "Abrir ao iniciar sessão" só
+aparecem depois que você deixa o MacleanFy controlar os Eventos do Sistema, que o macOS
+pergunta uma vez.
 
 **Limpeza.** Dezoito categorias em cinco grupos. Cada uma traz o nível de risco, e dá para
 abrir a categoria e escolher item a item.
@@ -117,6 +122,12 @@ Um limpador apaga arquivos. Estas são as travas:
 - **A interface não dita caminhos.** O processo que apaga só aceita o que a última análise
   devolveu. A interface roda isolada, sem acesso ao Node nem ao disco.
 - **Desinstalar é reversível.** Os apps vão para a Lixeira.
+- **Encerrar pede confirmação e só vale para o que é seu.** O app recebe o pedido para sair,
+  como no menu Encerrar, e costuma perguntar se quer salvar; encerrar um processo que não é o
+  próprio app manda o sinal de término. Forçar só aparece quando o pedido não bastou.
+  Processos do macOS, de outros usuários, os shells do terminal e o próprio MacleanFy não têm
+  o botão. O processo que encerra só aceita o que a última leitura mostrou, conferido de novo
+  logo antes.
 
 A limpeza das categorias **é permanente**: os arquivos não passam pela Lixeira.
 
