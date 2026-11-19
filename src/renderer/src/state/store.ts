@@ -84,6 +84,8 @@ interface State {
   diskBusy: boolean;
   /** Lendo ou medindo o disco inteiro; separado do explorador para um não desligar o outro. */
   diskWholeBusy: boolean;
+  /** A lista de memória da tela Desempenho ainda sem a primeira leitura, ou esperando um app sair: a captura espera. */
+  memoryBusy: boolean;
   /** Quem abriu a tela de disco pelo cartão da Visão geral quer o disco inteiro: a tela começa a medir sozinha. */
   diskIntent: 'whole' | null;
 
@@ -117,6 +119,7 @@ interface State {
   closeWhatsNew(): void;
   setDiskBusy(busy: boolean): void;
   setDiskWholeBusy(busy: boolean): void;
+  setMemoryBusy(busy: boolean): void;
   /** Vai para o disco inteiro, a partir do cartão da Visão geral. */
   openWholeDisk(): void;
   /** O pedido do cartão vale uma vez: quem o lê o apaga. */
@@ -178,6 +181,7 @@ export const useStore = create<State>((set, get) => ({
   appsLoading: false,
   diskBusy: false,
   diskWholeBusy: false,
+  memoryBusy: false,
   diskIntent: null,
   appsProgress: null,
   appSelection: new Set(),
@@ -363,6 +367,10 @@ export const useStore = create<State>((set, get) => ({
 
   setDiskWholeBusy(busy) {
     set({ diskWholeBusy: busy });
+  },
+
+  setMemoryBusy(busy) {
+    set({ memoryBusy: busy });
   },
 
   openWholeDisk() {

@@ -337,6 +337,13 @@ describe('demo memory', () => {
     expect(report.used).toBeGreaterThan(report.total);
   });
 
+  it('leaves the apps out of the performance sample: the memory list is the only one', async () => {
+    const { result: sample } = await call<PerformanceSample>(CHANNELS.performanceSample);
+    expect(Object.keys(sample).sort()).toEqual(
+      ['at', 'battery', 'cpu', 'disk', 'findings', 'memory', 'network', 'thermal', 'uptime'].sort()
+    );
+  });
+
   it('gives no button to MacleanFy, WindowServer and the shells, with the reason on the group', async () => {
     const report = await read();
     expect(groupOf(report, 'app:/Applications/MacleanFy.app')).toMatchObject({ endable: 0, blocked: 'self', kind: 'process' });

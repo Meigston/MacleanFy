@@ -19,7 +19,6 @@ import {
   type MemoryProcessDTO,
   type MemoryReportDTO,
   type PerformanceSample,
-  type ProcessGroupDTO,
   type ScanResultDTO,
   type StartupItemDTO,
   type SystemInfo,
@@ -650,24 +649,11 @@ function wave(seed: number, tick: number, base: number, swing: number): number {
   return base + Math.sin(tick * 0.9 + seed) * swing + Math.sin(tick * 2.3 + seed * 3) * swing * 0.4;
 }
 
-function processGroup(name: string, cpu: number, memory: number, count: number, system = false): ProcessGroupDTO {
-  return { name, cpu: Math.max(0, Math.round(cpu * 10) / 10), memory: Math.round(memory), count, system };
-}
-
 function performanceSample(tick: number): PerformanceSample {
   const cores = Array.from({ length: 12 }, (_, i) => Math.min(1, Math.max(0.03, wave(i, tick, i < 4 ? 0.72 : 0.34, 0.18))));
   const usage = cores.reduce((sum, v) => sum + v, 0) / cores.length;
   const total = 18 * GIB;
   const used = wave(1, tick, 15.3, 0.25) * GIB;
-  const topCpu = [
-    processGroup('Docker', wave(2, tick, 96, 6), 2.6 * GIB, 7),
-    processGroup('Google Chrome', wave(3, tick, 63, 14), 4.8 * GIB, 31),
-    processGroup('Xcode', wave(4, tick, 38, 9), 3.1 * GIB, 5),
-    processGroup('WindowServer', wave(5, tick, 21, 4), 0.52 * GIB, 1, true),
-    processGroup('Slack', wave(6, tick, 9, 3), 1.1 * GIB, 6),
-    processGroup('Spotify', wave(7, tick, 6, 2), 0.64 * GIB, 4),
-  ].sort((a, b) => b.cpu - a.cpu);
-  const topMemory = [...topCpu].sort((a, b) => b.memory - a.memory);
   return {
     at: Date.now(),
     cpu: { usage, cores, load: [7.8, 7.1, 6.4] },
@@ -677,8 +663,6 @@ function performanceSample(tick: number): PerformanceSample {
     battery: { percent: 84, charging: false, plugged: false, cycles: 212, health: 0.91, temperature: 33.4 },
     uptime: 23 * 86400 + 4 * 3600,
     thermal: 'nominal',
-    topCpu,
-    topMemory,
     findings: [
       { id: 'memory', severity: 'warning', apps: ['Google Chrome', 'Xcode', 'Docker'] },
       { id: 'runaway', severity: 'warning', app: 'Docker', hours: 9, average: 94 },

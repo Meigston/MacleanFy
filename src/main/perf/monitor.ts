@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { cpus, loadavg, totalmem, uptime, type CpuInfo } from 'node:os';
 import { powerMonitor } from 'electron';
-import type { PerformanceSample, ProcessGroupDTO } from '../../shared/api';
+import type { PerformanceSample } from '../../shared/api';
 import { diagnose } from './diagnose';
 import {
   groupProcesses,
@@ -64,10 +64,6 @@ function coreUsage(before: CpuInfo[], after: CpuInfo[]): number[] {
 }
 
 const rate = (after: number, before: number, seconds: number) => Math.max(0, after - before) / seconds;
-
-const TOP = 8;
-const top = (groups: ProcessGroupDTO[], by: 'cpu' | 'memory') =>
-  [...groups].sort((a, b) => b[by] - a[by]).slice(0, TOP);
 
 /**
  * Lê como o Mac está agora. CPU, disco e rede são taxas: cada leitura compara
@@ -162,8 +158,6 @@ export class PerformanceMonitor {
       battery,
       uptime: uptime(),
       thermal,
-      topCpu: top(groups, 'cpu'),
-      topMemory: top(groups, 'memory'),
       findings: diagnose({
         memory: { total, pressure, swapUsed: swap.used },
         load: loadavg(),

@@ -20,7 +20,8 @@ type PluralKey =
   | 'systemfile'
   | 'session'
   | 'folder'
-  | 'removed';
+  | 'removed'
+  | 'process';
 
 const UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
 

@@ -319,3 +319,13 @@ describe('whole disk from the overview card', () => {
     expect(useStore.getState().consumeDiskIntent()).toBeNull();
   });
 });
+
+describe('memory list busy flag', () => {
+  it('starts off, and turns on and off', () => {
+    expect(useStore.getState().memoryBusy).toBe(false);
+    useStore.getState().setMemoryBusy(true);
+    expect(useStore.getState().memoryBusy).toBe(true);
+    useStore.getState().setMemoryBusy(false);
+    expect(useStore.getState().memoryBusy).toBe(false);
+  });
+});

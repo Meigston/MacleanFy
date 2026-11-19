@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { PerformanceSample } from '../../../shared/api';
 import { LoginApps } from '../components/LoginApps';
+import { MemoryApps } from '../components/MemoryApps';
 import { StartupItems } from '../components/StartupItems';
 import { Button, Spinner } from '../components/ui';
 import { useT, type Translator } from '../i18n';
@@ -37,7 +38,6 @@ export function Performance() {
   const tr = useT();
   const { t } = tr;
   const [sample, setSample] = useState<PerformanceSample | null>(null);
-  const [by, setBy] = useState<'cpu' | 'memory'>('cpu');
 
   // Uma leitura por vez: a próxima só é pedida depois que a anterior chega.
   useEffect(() => {
@@ -87,7 +87,6 @@ export function Performance() {
 
   const { cpu, memory, disk, network, battery } = sample;
   const loadFormat = new Intl.NumberFormat(tr.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const apps = by === 'cpu' ? sample.topCpu : sample.topMemory;
   const memoryShare = memory.total > 0 ? memory.used / memory.total : 0;
 
   return (
@@ -249,39 +248,7 @@ export function Performance() {
           </article>
         </div>
 
-        <article className="card perf__apps">
-          <div className="perf__apps-header">
-            <span className="card__label">{t('perf.apps')}</span>
-            <div className="segmented" role="radiogroup" aria-label={t('perf.apps')}>
-              {(['cpu', 'memory'] as const).map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  role="radio"
-                  aria-checked={by === option}
-                  className={`segmented__option${by === option ? ' segmented__option--on' : ''}`}
-                  onClick={() => setBy(option)}
-                >
-                  {t(option === 'cpu' ? 'perf.apps.cpu' : 'perf.apps.memory')}
-                </button>
-              ))}
-            </div>
-          </div>
-          <ul className="perf__table">
-            {apps.map((app) => (
-              <li key={app.name} className="perf__row">
-                <span className="perf__name">
-                  {app.name}
-                  {app.count > 1 && <span className="perf__count">×{app.count}</span>}
-                </span>
-                <span className={`perf__cell${by === 'cpu' ? ' perf__cell--on' : ''}`}>{percent(app.cpu, tr, 1)}</span>
-                <span className={`perf__cell${by === 'memory' ? ' perf__cell--on' : ''}`}>{tr.memory(app.memory)}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="card__sub">{t('perf.apps.note')}</p>
-        </article>
-
+        <MemoryApps />
         <LoginApps />
         <StartupItems />
       </div>

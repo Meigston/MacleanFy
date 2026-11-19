@@ -604,18 +604,6 @@ export interface LoginAppsDTO {
 export type ThermalState = 'unknown' | 'nominal' | 'fair' | 'serious' | 'critical';
 export type MemoryPressure = 'normal' | 'warning' | 'critical';
 
-/** Um app e os ajudantes dele, somados. */
-export interface ProcessGroupDTO {
-  name: string;
-  /** Em % de um núcleo: um app ocupando dois núcleos inteiros marca 200. */
-  cpu: number;
-  /** Memória residente somada; aproximada. */
-  memory: number;
-  count: number;
-  /** Processo do próprio macOS. */
-  system: boolean;
-}
-
 /** Por que um processo não tem o botão de encerrar. */
 export type MemoryBlock =
   /** Do macOS: encerrar pode travar o Mac ou desconectar a sessão. */
@@ -756,8 +744,6 @@ export interface PerformanceSample {
   /** Segundos desde que o Mac ligou. */
   uptime: number;
   thermal: ThermalState;
-  topCpu: ProcessGroupDTO[];
-  topMemory: ProcessGroupDTO[];
   findings: PerformanceFinding[];
 }
 

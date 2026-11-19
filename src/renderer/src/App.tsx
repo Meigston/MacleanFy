@@ -46,7 +46,13 @@ export function App() {
   // A captura de tela (ferramenta de desenvolvimento) espera este sinal baixar.
   const busy = useStore(
     (state) =>
-      state.system === null || state.scanning || state.appsLoading || state.diskBusy || state.diskWholeBusy || state.aiLoading
+      state.system === null ||
+      state.scanning ||
+      state.appsLoading ||
+      state.diskBusy ||
+      state.diskWholeBusy ||
+      state.aiLoading ||
+      state.memoryBusy
   );
   const whatsNew = useStore((state) => state.whatsNew);
   // O aviso de atualização espera a limpeza e as novidades: um diálogo não cobre o outro.
