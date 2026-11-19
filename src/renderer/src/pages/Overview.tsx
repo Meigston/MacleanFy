@@ -7,17 +7,8 @@ import { useT, type Translator } from '../i18n';
 import { safetyKey } from '../i18n/strings';
 import { ALL_CATEGORY_IDS, CATEGORY_ICONS, GROUPS, GROUP_BY_NAME } from '../lib/catalog';
 import { describeFinding } from '../lib/findings';
+import { HEALTH_LIMITS, diskHealth } from '../lib/health';
 import { useStore } from '../state/store';
-
-type Health = 'excellent' | 'good' | 'attention' | 'critical';
-
-/** A saúde é o espaço livre: é o que um limpador consegue de fato mudar. */
-function healthOf(freeRatio: number): Health {
-  if (freeRatio >= 0.25) return 'excellent';
-  if (freeRatio >= 0.15) return 'good';
-  if (freeRatio >= 0.08) return 'attention';
-  return 'critical';
-}
 
 const SAFETY_ICONS: Record<SafetyLevel, LucideIcon> = { safe: ShieldCheck, moderate: ShieldAlert, risky: TriangleAlert };
 const SAFETY_LEVELS: SafetyLevel[] = ['safe', 'moderate', 'risky'];
@@ -114,9 +105,13 @@ export function Overview() {
   }, []);
 
   const disk = system?.disk;
-  const used = disk ? disk.total - disk.free : 0;
-  const freeRatio = disk && disk.total > 0 ? disk.free / disk.total : 1;
-  const health = healthOf(freeRatio);
+  const { health, freeRatio, used, percentFree } = diskHealth(disk);
+  // Os cortes do texto saem dos mesmos números que decidem a saúde.
+  const healthTip = t('overview.health.tip', {
+    excellent: tr.number(HEALTH_LIMITS.excellent * 100),
+    good: tr.number(HEALTH_LIMITS.good * 100),
+    attention: tr.number(HEALTH_LIMITS.attention * 100),
+  });
 
   const scanned = ALL_CATEGORY_IDS.filter((id) => results[id]);
   const withItems = scanned.filter((id) => results[id]!.items.length > 0);
@@ -169,7 +164,7 @@ export function Overview() {
   }
   // O que pesa no desempenho vem antes das categorias; o que é só aviso (reiniciar, Spotlight), depois.
   recs.push(...findings.filter((finding) => finding.severity !== 'info').map(perfRec));
-  if (disk && freeRatio < 0.15) {
+  if (disk && freeRatio < HEALTH_LIMITS.good) {
     recs.push({
       id: 'disk',
       icon: TriangleAlert,
@@ -236,18 +231,17 @@ export function Overview() {
           <div className="hero__status">
             {system ? t(`overview.health.${health}`) : '—'}
             {disk && (
-              <span
-                className="hero__info"
-                data-tip={t('overview.health.tip', {
-                  free: tr.size(disk.free),
-                  percent: Math.round(freeRatio * 100),
-                })}
-                data-tip-pos="bottom"
-              >
+              <span className="hero__info" data-tip={healthTip} data-tip-pos="bottom">
                 <Info size={13} />
               </span>
             )}
           </div>
+          {/* O motivo da saúde à vista: o mesmo livre do "Livre" do disco inteiro. */}
+          {disk && (
+            <span className="hero__free">
+              {t('overview.health.free', { free: tr.size(disk.free), percent: tr.number(percentFree) })}
+            </span>
+          )}
           <span className="hero__model">
             {system ? [system.modelName, system.chip, system.memory].filter(Boolean).join(' · ') : ''}
           </span>
@@ -263,6 +257,7 @@ export function Overview() {
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round((1 - freeRatio) * 100)}
+              aria-valuetext={disk ? t('overview.diskUsed', { used: tr.size(used), total: tr.size(disk.total) }) : undefined}
               aria-label={disk?.volumeName}
             >
               <div className="meter__fill" style={{ width: `${disk ? (1 - freeRatio) * 100 : 0}%` }} />

@@ -15,6 +15,7 @@ import {
   shareAction,
   type WholeAction,
 } from '../lib/disk';
+import { freeShare } from '../lib/health';
 import { useStore, type Route } from '../state/store';
 import { Button, Spinner } from './ui';
 
@@ -496,7 +497,8 @@ export function WholeDisk({ autoMeasure, onExplore, onShowFolders, onHomeMeasure
             )}
           </span>
           <span className="whole__size">{tr.size(dto.free)}</span>
-          <span className="whole__share">{share(dto.free)}</span>
+          {/* Para baixo, como o percentual do cartão de saúde: os dois nunca se contradizem perto de um corte. */}
+          <span className="whole__share">{percent.format(freeShare(dto.free, dto.total))}</span>
         </li>
       </ul>
 

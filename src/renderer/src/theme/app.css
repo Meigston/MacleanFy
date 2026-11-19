@@ -327,6 +327,7 @@
 /* O texto ocupa a metade esquerda; a direita é do anel e do notebook. */
 .hero > .card__label,
 .hero__status,
+.hero__free,
 .hero__model {
   position: relative;
   max-width: 50%;
@@ -404,6 +405,15 @@
   background: rgba(255, 255, 255, 0.1);
   color: var(--text-secondary);
   text-shadow: none;
+}
+
+/* O livre que decide a saúde, logo abaixo dela; sem z-index, o clique continua indo ao disco inteiro. */
+.hero__free {
+  margin-top: 2px;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .hero__model {
