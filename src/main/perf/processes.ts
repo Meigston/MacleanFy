@@ -1,5 +1,12 @@
 import { basename } from 'node:path';
-import type { EndRequestDTO, MemoryBlock, MemoryGroupDTO, MemoryProcessDTO, MemoryReportDTO } from '../../shared/api';
+import {
+  MEMORY_BLOCK_ORDER,
+  type EndRequestDTO,
+  type MemoryBlock,
+  type MemoryGroupDTO,
+  type MemoryProcessDTO,
+  type MemoryReportDTO,
+} from '../../shared/api';
 
 /**
  * A memória de cada processo, agrupada por app, como o Monitor de Atividade mostra.
@@ -122,9 +129,6 @@ export const SYSTEM_NAMES: ReadonlySet<string> = new Set([
   'nsurlsessiond',
   'backupd',
 ]);
-
-/** Quando nenhum processo do grupo pode sair, o motivo que o grupo mostra. */
-const GROUP_BLOCK_ORDER: readonly MemoryBlock[] = ['self', 'system', 'service', 'other-user', 'shell'];
 
 /** Limites da cadeia de pais: o launchd está a poucos passos de qualquer processo. */
 const MAX_DEPTH = 64;
@@ -655,7 +659,8 @@ export function buildMemoryReport(input: ReportInput): { report: MemoryReportDTO
       endable,
     };
     if (endable === 0) {
-      dto.blocked = GROUP_BLOCK_ORDER.find((reason) => processes.some((proc) => proc.blocked === reason));
+      // Quando nenhum pode sair, o motivo que o grupo mostra.
+      dto.blocked = MEMORY_BLOCK_ORDER.find((reason) => processes.some((proc) => proc.blocked === reason));
     }
     report.groups.push(dto);
     report.total += dto.memory;

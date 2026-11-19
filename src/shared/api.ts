@@ -629,6 +629,12 @@ export type MemoryBlock =
   /** O shell de um terminal: fecha-se a aba ou a janela. */
   | 'shell';
 
+/**
+ * Quando nenhum processo de um grupo pode sair, o motivo que o grupo mostra é o primeiro
+ * desta lista que aparecer nele. Vale no processo principal, no demo e na interface.
+ */
+export const MEMORY_BLOCK_ORDER: readonly MemoryBlock[] = ['self', 'system', 'service', 'other-user', 'shell'];
+
 export interface MemoryProcessDTO {
   pid: number;
   /** Nome do executável ("Google Chrome Helper (Renderer)"); no principal, o nome do app. Nunca o caminho. */

@@ -6,6 +6,10 @@ import {
   type CleanSelection,
   type CleanSummaryDTO,
   type DiskFolderDTO,
+  type EndResultDTO,
+  type MemoryGroupDTO,
+  type MemoryReportDTO,
+  type PerformanceSample,
   type ScanResultDTO,
   type WholeDiskDTO,
   type WholeDiskProgress,
@@ -23,6 +27,15 @@ vi.mock('electron', () => ({
 
 import { COLLECTORS } from './ai/collectors';
 import { registerDemoIpc } from './demo';
+
+/** Chama um canal como o renderer, deixa os timers da demonstração correrem e guarda o que foi enviado. */
+async function call<T>(channel: string, ...args: unknown[]) {
+  const sent: Array<{ channel: string; payload: unknown }> = [];
+  const sender = { isDestroyed: () => false, send: (name: string, payload: unknown) => sent.push({ channel: name, payload }) };
+  const pending = handlers.get(channel)!({ sender }, ...args) as Promise<T>;
+  await vi.runAllTimersAsync();
+  return { result: await pending, sent };
+}
 
 describe('demo AI scan', () => {
   beforeEach(() => {
@@ -76,15 +89,6 @@ describe('demo whole disk', () => {
   afterEach(() => {
     vi.useRealTimers();
   });
-
-  /** Chama um canal como o renderer, deixa os timers da demonstração correrem e guarda o que foi enviado. */
-  async function call<T>(channel: string, ...args: unknown[]) {
-    const sent: Array<{ channel: string; payload: unknown }> = [];
-    const sender = { isDestroyed: () => false, send: (name: string, payload: unknown) => sent.push({ channel: name, payload }) };
-    const pending = handlers.get(channel)!({ sender }, ...args) as Promise<T>;
-    await vi.runAllTimersAsync();
-    return { result: await pending, sent };
-  }
 
   async function whole(options?: { measure?: boolean; refresh?: boolean }) {
     const { result, sent } = await call<WholeDiskDTO>(CHANNELS.diskWhole, options);
@@ -282,5 +286,148 @@ describe('demo whole disk', () => {
     expect(after.free).toBe(before.free);
     expect(after.stale).toBe(false);
     expect(after.segments).toEqual(before.segments);
+  });
+});
+
+describe('demo memory', () => {
+  const MIB = 1024 ** 2;
+  const CHROME = 'app:/Applications/Google Chrome.app';
+  const SLACK = 'app:/Applications/Slack.app';
+  const DOCKER = 'app:/Applications/Docker.app';
+  const NOTES = 'app:/System/Applications/Notes.app';
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    handlers.clear();
+    registerDemoIpc();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const read = async () => (await call<MemoryReportDTO>(CHANNELS.performanceMemory)).result;
+  const end = async (request: unknown) => (await call<EndResultDTO>(CHANNELS.performanceEnd, request)).result;
+  const groupOf = (report: MemoryReportDTO, key: string) => report.groups.find((group) => group.key === key);
+  const free = (group: MemoryGroupDTO | undefined) =>
+    group?.processes.filter((entry) => !entry.blocked).map((entry) => entry.pid) ?? [];
+
+  it('adds every process into its group, and every group into the total', async () => {
+    const report = await read();
+    expect(report.count).toBe(98);
+    expect(report.count).toBe(report.groups.reduce((sum, group) => sum + group.processes.length, 0));
+    expect(report.total).toBe(report.groups.reduce((sum, group) => sum + group.memory, 0));
+    for (const group of report.groups) {
+      expect(group.memory).toBe(group.processes.reduce((sum, entry) => sum + entry.memory, 0));
+      expect(group.endable).toBe(group.processes.filter((entry) => !entry.blocked).length);
+    }
+    // Perto de 13,7 GB contra o "em uso" do cartão Memória, que é maior.
+    expect(report.total / MIB).toBeGreaterThan(14004 * 0.98);
+    expect(report.total / MIB).toBeLessThan(14004 * 1.02);
+    expect(report.source).toBe('footprint');
+    // Do maior para o menor.
+    for (let index = 1; index < report.groups.length; index++) {
+      expect(report.groups[index - 1].memory).toBeGreaterThanOrEqual(report.groups[index].memory);
+    }
+  });
+
+  it('uses the memory in use of the last performance sample', async () => {
+    const { result: sample } = await call<PerformanceSample>(CHANNELS.performanceSample);
+    const report = await read();
+    expect(report.used).toBe(Math.round(sample.memory.used));
+    expect(report.used).toBeGreaterThan(report.total);
+  });
+
+  it('gives no button to MacleanFy, WindowServer and the shells, with the reason on the group', async () => {
+    const report = await read();
+    expect(groupOf(report, 'app:/Applications/MacleanFy.app')).toMatchObject({ endable: 0, blocked: 'self', kind: 'process' });
+    expect(groupOf(report, 'exe:WindowServer')).toMatchObject({ endable: 0, blocked: 'system' });
+    expect(groupOf(report, 'exe:zsh')).toMatchObject({ endable: 0, blocked: 'shell' });
+    // Finder e Dock têm o principal, mas bloqueado: ficam sem botão.
+    expect(groupOf(report, 'app:/System/Library/CoreServices/Finder.app')).toMatchObject({ kind: 'process', blocked: 'system' });
+    expect(groupOf(report, CHROME)).toMatchObject({ kind: 'app', endable: 31 });
+    expect(groupOf(report, CHROME)?.blocked).toBeUndefined();
+  });
+
+  it('keeps the Docker VM as an app service, out of what belongs to macOS', async () => {
+    const report = await read();
+    const docker = groupOf(report, DOCKER)!;
+    expect(docker.processes.find((entry) => entry.pid === 1504)?.blocked).toBe('service');
+    expect(docker).toMatchObject({ kind: 'app', endable: 6 });
+    expect(docker.blocked).toBeUndefined();
+
+    const system = report.groups
+      .flatMap((group) => group.processes)
+      .filter((entry) => entry.blocked === 'system' || entry.blocked === 'other-user')
+      .reduce((sum, entry) => sum + entry.memory, 0);
+    expect(report.system).toBe(system);
+    expect(report.system / MIB).toBeGreaterThan(1048 * 0.98);
+    expect(report.system / MIB).toBeLessThan(1048 * 1.02);
+  });
+
+  it('shows the app name on the main process and the executable name on the others', async () => {
+    const report = await read();
+    const chrome = groupOf(report, CHROME)!;
+    expect(chrome.processes.find((entry) => entry.main)).toMatchObject({ pid: 643, name: 'Google Chrome' });
+    expect(chrome.processes.filter((entry) => entry.name === 'Google Chrome Helper (Renderer)')).toHaveLength(26);
+    expect(groupOf(report, NOTES)?.name).toBe('Notas');
+  });
+
+  it('quits Slack: it leaves the next reading and gives back its memory', async () => {
+    const slack = groupOf(await read(), SLACK)!;
+    expect(slack.processes).toHaveLength(6);
+    const result = await end({ key: SLACK, pids: free(slack), force: false });
+    expect(result.ended.sort()).toEqual(free(slack).sort());
+    expect(result).toMatchObject({ running: [], unasked: [], skipped: 0, failed: 0 });
+    expect(result.freed).toBe(910 * MIB);
+    expect(groupOf(await read(), SLACK)).toBeUndefined();
+  });
+
+  it('takes the Docker VM along when Docker quits, without counting it as asked', async () => {
+    const docker = groupOf(await read(), DOCKER)!;
+    const result = await end({ key: DOCKER, pids: free(docker), force: false });
+    expect(result.ended).not.toContain(1504);
+    expect(result.freed).toBe((2330 - 1400) * MIB);
+    expect(groupOf(await read(), DOCKER)).toBeUndefined();
+  });
+
+  it('quits a single Chrome renderer and leaves the rest of Chrome open', async () => {
+    const result = await end({ key: CHROME, pids: [14400], force: false });
+    expect(result.ended).toEqual([14400]);
+    const chrome = groupOf(await read(), CHROME)!;
+    expect(chrome.processes).toHaveLength(30);
+    expect(chrome.processes.some((entry) => entry.pid === 14400)).toBe(false);
+  });
+
+  it('leaves Notes open on a normal quit, and quits it when forced', async () => {
+    const first = await end({ key: NOTES, pids: [2210], force: false });
+    expect(first).toMatchObject({ ended: [], running: [2210], unasked: [], freed: 0 });
+    expect(groupOf(await read(), NOTES)?.processes).toHaveLength(1);
+
+    const forced = await end({ key: NOTES, pids: [2210], force: true });
+    expect(forced).toMatchObject({ ended: [2210], running: [], freed: 150 * MIB });
+    expect(groupOf(await read(), NOTES)).toBeUndefined();
+  });
+
+  it('skips blocked pids, pids of another group and forcing without an earlier request', async () => {
+    expect(await end({ key: DOCKER, pids: [1504], force: false })).toMatchObject({ ended: [], skipped: 1 });
+    expect(await end({ key: SLACK, pids: [643], force: false })).toMatchObject({ ended: [], skipped: 1 });
+    expect(await end({ key: 'app:/Applications/MacleanFy.app', pids: [2300, 2301], force: false })).toMatchObject({
+      ended: [],
+      skipped: 2,
+    });
+    expect(await end({ key: SLACK, pids: [1700], force: true })).toMatchObject({ ended: [], skipped: 1 });
+    // O que já saiu também não recebe nada de novo.
+    await end({ key: CHROME, pids: [14401], force: false });
+    expect(await end({ key: CHROME, pids: [14401], force: false })).toMatchObject({ ended: [], skipped: 1 });
+    expect((await read()).count).toBe(97);
+  });
+
+  it('answers an invalid request with an empty result', async () => {
+    const empty = { ended: [], freed: 0, running: [], unasked: [], skipped: 0, failed: 0 };
+    expect(await end(null)).toEqual(empty);
+    expect(await end({ key: SLACK, pids: [], force: false })).toEqual(empty);
+    expect(await end({ key: SLACK, pids: ['1700'], force: false })).toEqual(empty);
+    expect(await end({ key: SLACK, pids: [1700] })).toEqual(empty);
+    expect((await read()).count).toBe(98);
   });
 });

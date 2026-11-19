@@ -2,16 +2,22 @@ import { app, ipcMain, nativeImage, type WebContents } from 'electron';
 import type { CategoryId, ItemFlag } from '../core/types';
 import {
   CHANNELS,
+  MEMORY_BLOCK_ORDER,
   type AiItemDTO,
   type AiRemoveResultDTO,
   type AiScanDTO,
   type CleanSelection,
   type DiskFolderDTO,
+  type EndResultDTO,
   type History,
   type InstalledAppDTO,
   type ItemDTO,
   type LoginAppDTO,
   type LoginAppsDTO,
+  type MemoryBlock,
+  type MemoryGroupDTO,
+  type MemoryProcessDTO,
+  type MemoryReportDTO,
   type PerformanceSample,
   type ProcessGroupDTO,
   type ScanResultDTO,
@@ -19,6 +25,7 @@ import {
   type SystemInfo,
 } from '../shared/api';
 import { COLLECTORS } from './ai/collectors';
+import { isEndRequest } from './perf/processes';
 import { isToggleable } from './startup';
 import { getSystemInfo } from './system';
 import type { ApfsContainer } from './volume';
@@ -39,8 +46,9 @@ import {
 /**
  * Ferramenta de desenvolvimento: `MACLEANFY_DEMO=1` troca o disco, os apps e o
  * Mac de quem roda por dados de demonstração, para gravar o vídeo e fotografar
- * as telas sem mostrar nada de ninguém. Nada é apagado: limpar, desinstalar e
- * mandar para a Lixeira só mexem nestes dados. Nunca vale no app empacotado.
+ * as telas sem mostrar nada de ninguém. Nada é apagado nem encerrado: limpar,
+ * desinstalar, mandar para a Lixeira e encerrar apps só mexem nestes dados.
+ * Nunca vale no app empacotado.
  */
 
 const GB = 1000 ** 3;
@@ -679,6 +687,267 @@ function performanceSample(tick: number): PerformanceSample {
   };
 }
 
+const MIB = 1024 ** 2;
+
+/** `n` valores decrescentes em progressão geométrica que somam `total` (MiB); o primeiro leva a sobra do arredondamento. */
+function series(total: number, n: number, ratio = 0.82): number[] {
+  const first = (total * (1 - ratio)) / (1 - ratio ** n);
+  const values = Array.from({ length: n }, (_, index) => Math.round(first * ratio ** index));
+  values[0] += total - values.reduce((sum, value) => sum + value, 0);
+  return values;
+}
+
+interface DemoProcess {
+  pid: number;
+  /** Vazio no principal: ele mostra o nome do app. */
+  name: string;
+  /** MiB, antes da oscilação de cada leitura. */
+  memory: number;
+  cpu: number;
+  main?: true;
+  blocked?: MemoryBlock;
+}
+
+interface DemoGroup {
+  key: string;
+  name: string | { pt: string; en: string };
+  processes: DemoProcess[];
+  /** O app pergunta se quer salvar: o pedido normal não fecha nada, só o Forçar. */
+  askSave?: true;
+}
+
+const proc = (pid: number, name: string, memory: number, cpu = 0, blocked?: MemoryBlock): DemoProcess => ({
+  pid,
+  name,
+  memory,
+  cpu,
+  ...(blocked ? { blocked } : {}),
+});
+const mainProc = (pid: number, memory: number, cpu = 0, blocked?: MemoryBlock): DemoProcess => ({
+  ...proc(pid, '', memory, cpu, blocked),
+  main: true,
+});
+/** Um grupo de executável: todos os processos com o mesmo nome. */
+const exeGroup = (name: string, values: Array<[pid: number, memory: number, cpu?: number]>, blocked?: MemoryBlock): DemoGroup => ({
+  key: `exe:${name}`,
+  name,
+  processes: values.map(([pid, memory, cpu]) => proc(pid, name, memory, cpu, blocked)),
+});
+
+/**
+ * Os processos do Mac de demonstração: só apps conhecidos, nomes de executável e pids
+ * inventados. São 98, perto de 13,7 GB, contra os 15,3 GB "em uso" do cartão Memória.
+ */
+const DEMO_MEMORY: DemoGroup[] = [
+  {
+    key: 'app:/Applications/Google Chrome.app',
+    name: 'Google Chrome',
+    processes: [
+      mainProc(643, 410, 6.2),
+      proc(732, 'Google Chrome Helper (GPU)', 360, 4.1),
+      proc(733, 'Google Chrome Helper', 90, 0.8),
+      proc(790, 'Google Chrome Helper', 40, 0.1),
+      ...series(2600, 26).map((memory, index) =>
+        proc(14400 + index, 'Google Chrome Helper (Renderer)', memory, [12.4, 3.2, 1.1, 0.4][index] ?? 0)
+      ),
+      proc(821, 'chrome_crashpad_handler', 6),
+    ],
+  },
+  {
+    key: 'app:/Applications/Xcode.app',
+    name: 'Xcode',
+    processes: [
+      mainProc(1210, 1450, 9),
+      proc(1290, 'SourceKitService', 420, 3),
+      proc(1291, 'XCBBuildService', 190, 0.5),
+      proc(1292, 'com.apple.dt.SKAgent', 60),
+      proc(1293, 'lldb-rpc-server', 80),
+    ],
+  },
+  {
+    // A VM é um serviço do macOS que o Docker usa: fica sem botão e sai junto com o app.
+    key: 'app:/Applications/Docker.app',
+    name: 'Docker',
+    processes: [
+      mainProc(1500, 380, 2),
+      proc(1501, 'com.docker.backend', 260, 18),
+      proc(1502, 'com.docker.build', 60, 0.3),
+      proc(1503, 'com.docker.virtualization', 40, 1),
+      proc(1504, 'com.apple.Virtualization.VirtualMachine', 1400, 74, 'service'),
+      proc(1505, 'Docker Helper (Renderer)', 120, 0.4),
+      proc(1506, 'Docker Helper (GPU)', 70, 0.2),
+    ],
+  },
+  {
+    key: 'app:/Applications/Slack.app',
+    name: 'Slack',
+    processes: [
+      mainProc(1700, 210, 1),
+      proc(1701, 'Slack Helper (Renderer)', 380, 2.1),
+      proc(1702, 'Slack Helper (Renderer)', 120, 0.4),
+      proc(1703, 'Slack Helper (Renderer)', 60, 0.1),
+      proc(1704, 'Slack Helper (GPU)', 110, 0.6),
+      proc(1705, 'Slack Helper', 30),
+    ],
+  },
+  {
+    key: 'app:/Applications/Visual Studio Code.app',
+    name: 'Visual Studio Code',
+    processes: [
+      mainProc(1800, 260, 2),
+      ...series(520, 3).map((memory, index) => proc(1801 + index, 'Code Helper (Renderer)', memory, [1.2, 0.3, 0.1][index])),
+      proc(1804, 'Code Helper (Plugin)', 240, 3.4),
+      proc(1805, 'Code Helper (Plugin)', 90, 0.6),
+      proc(1806, 'Code Helper (GPU)', 80, 0.5),
+      proc(1807, 'Code Helper', 25),
+    ],
+  },
+  {
+    key: 'app:/Applications/Figma.app',
+    name: 'Figma',
+    processes: [
+      mainProc(1900, 180, 0.8),
+      ...series(380, 3).map((memory, index) => proc(1901 + index, 'Figma Helper (Renderer)', memory, [1.6, 0.2, 0][index])),
+      proc(1904, 'Figma Helper (GPU)', 60, 0.4),
+    ],
+  },
+  {
+    key: 'app:/Applications/Spotify.app',
+    name: 'Spotify',
+    processes: [
+      mainProc(2000, 150, 0.6),
+      proc(2001, 'Spotify Helper (Renderer)', 160, 1.1),
+      proc(2002, 'Spotify Helper (Renderer)', 40, 0.1),
+      proc(2003, 'Spotify Helper (GPU)', 50, 0.3),
+    ],
+  },
+  {
+    // Com uma nota sem salvar: o pedido para sair fica esperando a resposta, e a tela mostra o Forçar.
+    key: 'app:/System/Applications/Notes.app',
+    name: L('Notas', 'Notes'),
+    processes: [mainProc(2210, 150, 0.2)],
+    askSave: true,
+  },
+  {
+    key: 'app:/Applications/MacleanFy.app',
+    name: 'MacleanFy',
+    processes: [
+      mainProc(2300, 140, 1.4, 'self'),
+      proc(2301, 'MacleanFy Helper (Renderer)', 120, 2.2, 'self'),
+      proc(2302, 'MacleanFy Helper (GPU)', 60, 0.6, 'self'),
+      proc(2303, 'MacleanFy Helper', 25, 0, 'self'),
+    ],
+  },
+  exeGroup('node', [
+    [3100, 520, 14],
+    [3101, 180, 2],
+    [3102, 64, 0.4],
+    [3103, 40, 0.1],
+    [3104, 22, 0],
+  ]),
+  exeGroup('python3', [
+    [3200, 260, 9],
+    [3201, 34],
+  ]),
+  exeGroup(
+    'postgres',
+    series(150, 7).map((memory, index) => [3300 + index, memory, index < 2 ? 0.2 : 0])
+  ),
+  exeGroup(
+    'zsh',
+    [
+      [3400, 3],
+      [3401, 3],
+      [3402, 2],
+      [3403, 2],
+    ],
+    'shell'
+  ),
+  exeGroup('WindowServer', [[399, 610, 9]], 'system'),
+  {
+    key: 'app:/System/Library/CoreServices/Finder.app',
+    name: 'Finder',
+    processes: [mainProc(520, 140, 0.3, 'system')],
+  },
+  {
+    key: 'app:/System/Library/CoreServices/Dock.app',
+    name: 'Dock',
+    processes: [mainProc(521, 90, 0.1, 'system')],
+  },
+  exeGroup(
+    'mds_stores',
+    [
+      [600, 120, 0.6],
+      [601, 40, 0.1],
+    ],
+    'system'
+  ),
+  exeGroup(
+    'cfprefsd',
+    [
+      [610, 12],
+      [611, 8],
+      [612, 4],
+    ],
+    'system'
+  ),
+  exeGroup('kernel_task', [[0, 24]], 'system'),
+];
+
+/**
+ * Uma leitura de memória da demonstração, montada como o processo principal monta
+ * (`buildMemoryReport`): somas, `endable`, o motivo do grupo e o `system` sem os serviços.
+ * Cada leitura oscila um pouco, para a lista ter vida.
+ */
+function memoryReport(gone: ReadonlySet<number>, tick: number, used: number, lang: Lang): MemoryReportDTO {
+  const report: MemoryReportDTO = {
+    at: Date.now(),
+    source: 'footprint',
+    groups: [],
+    total: 0,
+    count: 0,
+    used: Math.round(used),
+    physical: 18 * GIB,
+    system: 0,
+  };
+  for (const group of DEMO_MEMORY) {
+    const name = typeof group.name === 'string' ? group.name : group.name[lang];
+    const processes: MemoryProcessDTO[] = group.processes
+      .filter((entry) => !gone.has(entry.pid))
+      .map((entry) => ({
+        pid: entry.pid,
+        name: entry.main ? name : entry.name,
+        memory: Math.round(entry.memory * MIB * (1 + 0.02 * Math.sin(tick * 0.7 + entry.pid))),
+        cpu: Math.round(entry.cpu * (1 + 0.15 * Math.sin(tick * 1.3 + entry.pid)) * 10) / 10,
+        main: entry.main === true,
+        ...(entry.blocked ? { blocked: entry.blocked } : {}),
+      }))
+      .sort((a, b) => b.memory - a.memory);
+    if (processes.length === 0) continue;
+
+    const endable = processes.filter((entry) => !entry.blocked).length;
+    const blocked = endable === 0 ? MEMORY_BLOCK_ORDER.find((reason) => processes.some((entry) => entry.blocked === reason)) : undefined;
+    const dto: MemoryGroupDTO = {
+      key: group.key,
+      name,
+      kind: processes.some((entry) => entry.main && !entry.blocked) ? 'app' : 'process',
+      memory: processes.reduce((sum, entry) => sum + entry.memory, 0),
+      cpu: Math.round(processes.reduce((sum, entry) => sum + entry.cpu, 0) * 10) / 10,
+      processes,
+      endable,
+      ...(blocked ? { blocked } : {}),
+    };
+    report.groups.push(dto);
+    report.total += dto.memory;
+    report.count += processes.length;
+    for (const entry of processes) {
+      if (entry.blocked === 'system' || entry.blocked === 'other-user') report.system += entry.memory;
+    }
+  }
+  report.groups.sort((a, b) => b.memory - a.memory);
+  return report;
+}
+
 const STARTUP: StartupItemDTO[] = [
   { label: 'com.docker.vmnetd', app: 'Docker', scope: 'daemon', when: 'load', running: true },
   { label: 'com.nordvpn.macos.helper', app: 'NordVPN', scope: 'daemon', when: 'load', running: true },
@@ -898,7 +1167,59 @@ export function registerDemoIpc(): void {
     };
   });
 
-  handle(CHANNELS.performanceSample, () => performanceSample(tick++));
+  // A memória por app: o "em uso" é o do último cartão Memória, e o que foi encerrado some das próximas leituras.
+  const endedPids = new Set<number>();
+  /** Por grupo, os pids que o último pedido deixou abertos: só eles podem ser forçados, como no processo principal. */
+  const forcible = new Map<string, Set<number>>();
+  let memoryTick = 0;
+  let lastUsed = 15.3 * GIB;
+
+  handle(CHANNELS.performanceSample, () => {
+    const sample = performanceSample(tick++);
+    lastUsed = sample.memory.used;
+    return sample;
+  });
+  handle(CHANNELS.performanceMemory, async (): Promise<MemoryReportDTO> => {
+    await sleep(250);
+    return memoryReport(endedPids, memoryTick++, lastUsed, lang);
+  });
+  handle(CHANNELS.performanceEnd, async (_sender, request): Promise<EndResultDTO> => {
+    const result: EndResultDTO = { ended: [], freed: 0, running: [], unasked: [], skipped: 0, failed: 0 };
+    if (!isEndRequest(request)) return result;
+    const { key, force } = request;
+    const group = DEMO_MEMORY.find((entry) => entry.key === key);
+    const allowed = forcible.get(key);
+
+    // Só o que está na lista, deste grupo e sem bloqueio; forçar, só quem ficou aberto no último pedido.
+    const targets: DemoProcess[] = [];
+    for (const pid of new Set(request.pids)) {
+      const entry = group?.processes.find((candidate) => candidate.pid === pid);
+      if (!entry || endedPids.has(pid) || entry.blocked || (force && !allowed?.has(pid))) result.skipped++;
+      else targets.push(entry);
+    }
+
+    if (group && targets.length > 0) {
+      const withMain = targets.some((entry) => entry.main);
+      await sleep(force ? 400 : withMain ? 1200 : 600);
+      if (!force && group.askSave) {
+        // O app está perguntando se quer salvar: nada fecha, e a tela oferece o Forçar.
+        result.running = targets.map((entry) => entry.pid);
+      } else {
+        for (const entry of targets) {
+          endedPids.add(entry.pid);
+          result.ended.push(entry.pid);
+          result.freed += entry.memory * MIB;
+        }
+        // Os serviços que o app usava (a VM do Docker) saem com ele, sem entrar na conta do pedido.
+        if (withMain) {
+          for (const entry of group.processes) if (entry.blocked === 'service') endedPids.add(entry.pid);
+        }
+      }
+    }
+    forcible.set(key, new Set(result.running));
+    return result;
+  });
+
   const startup = STARTUP.map((item) => ({ ...item }));
   handle(CHANNELS.startupList, async () => {
     await sleep(300);
