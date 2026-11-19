@@ -22,6 +22,7 @@ export function Disk() {
   const { t } = tr;
   const fullDiskAccess = useStore((state) => state.system?.fullDiskAccess ?? true);
   const setDiskBusy = useStore((state) => state.setDiskBusy);
+  const refreshSystem = useStore((state) => state.refresh);
   const [phase, setPhase] = useState<Phase>('checking');
   const [folder, setFolder] = useState<DiskFolderDTO | null>(null);
   const [progress, setProgress] = useState<DiskProgress | null>(null);
@@ -65,6 +66,8 @@ export function Disk() {
     } finally {
       clearTimeout(timer);
       if (request.current === id) setDiskBusy(false);
+      // Uma medida leva tempo e o disco anda nesse meio-tempo: o cartão de saúde acompanha.
+      if (!options.cachedOnly) void refreshSystem();
     }
   };
 
@@ -87,6 +90,8 @@ export function Disk() {
     } finally {
       setTrashBusy(false);
       setTrashing(null);
+      // Ir para a Lixeira não libera espaço, mas o cartão relê: o número só muda quando ela for esvaziada.
+      void refreshSystem();
     }
   };
 

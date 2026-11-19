@@ -15,6 +15,7 @@ import type { MaintenanceInfo, MaintenanceResultDTO, MaintenanceTask } from '../
 import { Button, Spinner, Switch } from '../components/ui';
 import { useT } from '../i18n';
 import type { StringKey } from '../i18n/strings';
+import { useStore } from '../state/store';
 
 interface Task {
   id: MaintenanceTask;
@@ -92,6 +93,7 @@ export function Maintenance() {
   const [running, setRunning] = useState<MaintenanceTask | 'dsstore' | null>(null);
   const [outcome, setOutcome] = useState<Partial<Record<MaintenanceTask | 'dsstore', MaintenanceResultDTO>>>({});
   const [info, setInfo] = useState<MaintenanceInfo | null>(null);
+  const refreshSystem = useStore((state) => state.refresh);
 
   const inspect = () =>
     void window.macleanfy.maintenance
@@ -112,6 +114,8 @@ export function Maintenance() {
     } finally {
       setRunning(null);
       inspect();
+      // Apagar instantâneos devolve espaço ao disco; nas outras tarefas a leitura custa pouco.
+      void refreshSystem();
     }
   };
 
@@ -173,6 +177,7 @@ export function Maintenance() {
                 <div className="task__footer">
                   <Button
                     variant={destructive ? 'danger' : 'primary'}
+                    data-action={`maintenance-${id}`}
                     disabled={running !== null || nothingToDo(id)}
                     icon={running === id ? <Spinner /> : undefined}
                     onClick={() => void perform(id, () => window.macleanfy.maintenance.run(id))}

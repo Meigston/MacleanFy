@@ -104,6 +104,7 @@ interface State {
   init(): Promise<void>;
   setLocale(locale: Locale): void;
   navigate(route: Route): void;
+  /** Relê o disco do cartão de saúde e o histórico. Pedidos durante uma leitura viram uma só a mais; nunca rejeita. */
   refresh(): Promise<void>;
   scan(categoryIds?: CategoryId[]): Promise<void>;
   setCategorySelected(id: CategoryId, selected: boolean): void;
@@ -148,6 +149,10 @@ function defaultSelection(result: ScanResultDTO): ReadonlySet<string> {
 let subscribed = false;
 /** Versão que já teve o aviso aberto nesta sessão: fechar com "Depois" vale até o app reabrir. */
 let promptedVersion: string | null = null;
+/** A leitura do cartão de saúde em curso; quem pede durante ela espera a mesma. */
+let refreshing: Promise<void> | null = null;
+/** Alguém pediu durante a leitura em curso: o que mudou no disco no meio dela pede mais uma. */
+let refreshAgain = false;
 
 /** O resultado da remoção; `error` quando ela nem respondeu, e não se sabe o que saiu. */
 export type AiRemoveOutcome = AiRemoveResultDTO & { error?: true };
@@ -236,9 +241,30 @@ export const useStore = create<State>((set, get) => ({
     set({ route });
   },
 
-  async refresh() {
-    const [system, history] = await Promise.all([window.macleanfy.system.info(), window.macleanfy.history.get()]);
-    set({ system, history });
+  refresh() {
+    // Quem pede durante uma leitura ganha mais uma depois dela: o que acabou de mudar no disco entra.
+    if (refreshing) {
+      refreshAgain = true;
+      return refreshing;
+    }
+    refreshing = (async () => {
+      try {
+        do {
+          refreshAgain = false;
+          try {
+            const [system, history] = await Promise.all([window.macleanfy.system.info(), window.macleanfy.history.get()]);
+            set({ system, history });
+          } catch {
+            // Uma leitura perdida não apaga a anterior; a próxima ação ou o relógio da Visão geral lê de novo.
+          }
+        } while (refreshAgain);
+      } finally {
+        // Logo depois da última conferência do `refreshAgain`, sem microtarefa no meio: um pedido que
+        // chegasse entre o fim do laço e um `.finally()` de fora ficaria sem a releitura.
+        refreshing = null;
+      }
+    })();
+    return refreshing;
   },
 
   async scan(categoryIds) {
@@ -246,13 +272,16 @@ export const useStore = create<State>((set, get) => ({
 
     const target = categoryIds ?? ALL_CATEGORY_IDS;
     set({ scanning: true, pending: target, scanDone: 0, scanTotal: target.length });
+    // O cartão de saúde mostra o disco de agora já no começo, e de novo no fim, mesmo se a análise falhar.
+    void get().refresh();
     try {
       await window.macleanfy.scan.run(categoryIds);
       set({ scannedAt: Date.now() });
     } finally {
       set({ scanning: false, pending: [] });
+      // O `refresh` nunca rejeita: o erro da análise, se houver, continua sendo o que sobe.
+      await get().refresh();
     }
-    await get().refresh();
   },
 
   setCategorySelected(id, selected) {
@@ -286,6 +315,8 @@ export const useStore = create<State>((set, get) => ({
       return summary;
     } finally {
       set({ cleaning: false, cleanProgress: null });
+      // Mesmo uma limpeza que falhou no meio pode ter apagado parte do que foi pedido; a simulação não mexe no disco.
+      if (!dryRun) void get().refresh();
     }
   },
 
@@ -293,11 +324,13 @@ export const useStore = create<State>((set, get) => ({
     if (get().appsLoading) return;
 
     set({ appsLoading: true, appsProgress: null });
+    void get().refresh();
     try {
       const apps = await window.macleanfy.apps.list();
       set({ apps, appSelection: new Set() });
     } finally {
       set({ appsLoading: false });
+      void get().refresh();
     }
   },
 
@@ -308,7 +341,14 @@ export const useStore = create<State>((set, get) => ({
   },
 
   async uninstallSelected(options) {
-    const result = await window.macleanfy.apps.uninstall([...get().appSelection], options);
+    let result: UninstallResultDTO;
+    try {
+      result = await window.macleanfy.apps.uninstall([...get().appSelection], options);
+    } catch (error) {
+      // Sem resposta, parte pode ter ido para a Lixeira: o cartão relê, e quem chamou recebe o erro.
+      void get().refresh();
+      throw error;
+    }
     await Promise.all([get().loadApps(), get().refresh()]);
     return result;
   },
@@ -343,6 +383,7 @@ export const useStore = create<State>((set, get) => ({
     if (get().aiLoading) return;
 
     set({ aiLoading: true, aiProgress: null, aiError: false });
+    void get().refresh();
     try {
       const ai = await window.macleanfy.ai.scan();
       // Nada vem marcado: sessão, worktree e modelo são escolha de quem usa, item a item.
@@ -351,6 +392,7 @@ export const useStore = create<State>((set, get) => ({
       set({ aiError: true });
     } finally {
       set({ aiLoading: false });
+      void get().refresh();
     }
   },
 
@@ -393,7 +435,8 @@ export const useStore = create<State>((set, get) => ({
       result = await window.macleanfy.ai.remove([...chosen]);
     } catch {
       // Sem resposta, não se sabe o que saiu: a lista e a marcação ficam como estão, e o diálogo
-      // mostra a falha em vez de voltar calado para a confirmação.
+      // mostra a falha em vez de voltar calado para a confirmação. O cartão de saúde relê assim mesmo.
+      void get().refresh();
       return { removed: 0, freedSpace: 0, failed: [...chosen].map((id) => ({ id })), error: true };
     }
     const failed = new Map(result.failed.map((entry) => [entry.id, entry.blocked]));

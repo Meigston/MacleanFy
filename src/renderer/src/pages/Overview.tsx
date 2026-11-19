@@ -24,6 +24,8 @@ const SAFETY_LEVELS: SafetyLevel[] = ['safe', 'moderate', 'risky'];
 
 /** Abaixo disto uma categoria não vale uma recomendação. */
 const REC_MIN_BYTES = 50 * 1000 * 1000;
+/** Com a Visão geral aberta e à vista, o cartão de saúde relê o disco neste intervalo. */
+const DISK_REFRESH_MS = 30_000;
 
 interface Recommendation {
   id: string;
@@ -91,6 +93,23 @@ export function Overview() {
       .catch(() => undefined);
     return () => {
       alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    // O cartão mostra o disco de agora: lê ao abrir, a cada 30 s com a janela à vista e ao voltar para o app.
+    // Ao abrir, sem conferir a visibilidade: quem navegou até aqui quer o número novo (a captura roda fora da tela).
+    void useStore.getState().refresh();
+    const read = () => {
+      if (document.visibilityState === 'visible') void useStore.getState().refresh();
+    };
+    const timer = setInterval(read, DISK_REFRESH_MS);
+    document.addEventListener('visibilitychange', read);
+    window.addEventListener('focus', read);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', read);
+      window.removeEventListener('focus', read);
     };
   }, []);
 

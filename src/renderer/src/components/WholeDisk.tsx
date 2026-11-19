@@ -73,6 +73,9 @@ export function WholeDisk({ autoMeasure, onExplore, onShowFolders, onHomeMeasure
   const setDto = (next: WholeDiskDTO) => {
     setDtoState(next);
     callbacks.current.onRead?.(next);
+    // O cartão de saúde lê o disco logo depois de cada leitura daqui: os dois mostram o livre do mesmo momento.
+    // Pelo `getState`, porque esta função é recriada a cada render.
+    void useStore.getState().refresh();
   };
 
   const syncBusy = () => {
