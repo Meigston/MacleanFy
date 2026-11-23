@@ -11,6 +11,36 @@ export interface ReleaseNote {
  * do GitHub; aqui entra só o que a pessoa nota ao abrir o app.
  */
 export const RELEASE_NOTES: Record<string, Record<Locale, ReleaseNote[]>> = {
+  '0.1.7': {
+    'pt-BR': [
+      {
+        title: 'Memória por app',
+        text: 'Em Desempenho, “Apps e processos” junta numa linha só os processos de cada app: o próprio app, os ajudantes de dentro dele e os serviços do macOS que ele está usando. A memória de cada processo é contada como no Monitor de Atividade e somada por app, com o total em cima. Clique no app para ver cada processo, com o pid, o processador e a memória de cada um, e ordene por memória ou por processador.',
+      },
+      {
+        title: 'Encerrar o que pesa',
+        text: 'Dá para encerrar o app inteiro ou um processo só, sempre com confirmação. O app recebe o pedido para sair, como no menu Encerrar dele, e costuma perguntar antes se houver algo sem salvar; “Forçar encerrar” só aparece quando ele não fecha. Os processos do macOS e de outros usuários, o shell de um terminal e o próprio MacleanFy ficam sem botão, com o motivo ao lado.',
+      },
+      {
+        title: 'Espaço livre à vista',
+        text: 'O cartão Saúde do Mac mostra o espaço livre e quanto ele é do disco, como “38,2 GB livres (7%)”, logo abaixo da saúde. Ele se atualiza sozinho depois de cada análise, limpeza, desinstalação ou ida para a Lixeira; o que vai para a Lixeira só conta como livre depois que ela é esvaziada.',
+      },
+    ],
+    en: [
+      {
+        title: 'Memory by app',
+        text: 'Under Performance, “Apps and processes” puts each app’s processes on one line: the app itself, the helpers inside it and the macOS services it is using. Each process’s memory is counted the way Activity Monitor counts it and added up per app, with the total at the top. Click an app to see each process with its pid, processor and memory, and sort by memory or by processor.',
+      },
+      {
+        title: 'Quit what weighs on your Mac',
+        text: 'You can quit a whole app or a single process, always after confirming. The app is asked to quit, as with its own Quit menu, and usually asks first if anything is unsaved; “Force quit” only shows up when it doesn’t close. macOS processes, other users’ processes, a terminal’s shell and MacleanFy itself have no button, with the reason next to them.',
+      },
+      {
+        title: 'Free space in sight',
+        text: 'The Mac health card shows the free space and its share of the disk, such as “38.2 GB free (7%)”, right below the health. It updates on its own after every scan, cleanup, uninstall or move to the Trash; anything in the Trash only counts as free once the Trash is emptied.',
+      },
+    ],
+  },
   '0.1.6': {
     'pt-BR': [
       {
