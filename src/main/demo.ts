@@ -220,7 +220,7 @@ function scanFixtures(lang: Lang): Record<CategoryId, ItemDTO[]> {
       ['LM-Studio-0.4.7-arm64.dmg', '~/Downloads/LM-Studio-0.4.7-arm64.dmg', 0.51 * GB, false],
     ]),
   };
-
+}
 
 type DeviceFixture = [name: string, detail: string, where: string, size: number, usedDaysAgo: number, flags?: ItemFlag[]];
 
@@ -1496,7 +1496,12 @@ export function registerDemoIpc(): void {
     CHANNELS.openAutomation,
     CHANNELS.openActivityMonitor,
     CHANNELS.copyPixCode,
+    CHANNELS.agentsCopy,
   ]) {
     handle(channel, () => undefined);
   }
+  handle(CHANNELS.agentsInfo, () => ({
+    command: 'claude mcp add --scope user macleanfy -- "/Applications/MacleanFy.app/Contents/Resources/bin/macleanfy-mcp"',
+    listening: true,
+  }))
 }

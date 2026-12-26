@@ -53,6 +53,8 @@ export const CHANNELS = {
   updateCheck: 'update:check',
   updateDownload: 'update:download',
   updateInstall: 'update:install',
+  agentsInfo: 'agents:info',
+  agentsCopy: 'agents:copy',
 } as const;
 
 export interface ItemDTO {
@@ -763,6 +765,14 @@ export type UpdateState =
   | { status: 'ready'; version: string }
   | { status: 'error' };
 
+/** O servidor MCP dos agentes de IA, como a página Sobre mostra. */
+export interface AgentsInfo {
+  /** O comando que liga o Claude Code ao app instalado; nulo rodando do código-fonte. */
+  command: string | null;
+  /** O app está atendendo os agentes (o socket abriu). */
+  listening: boolean;
+}
+
 export type Unsubscribe = () => void;
 
 export interface MacleanFyApi {
@@ -775,6 +785,10 @@ export interface MacleanFyApi {
     reveal(path: string): Promise<void>;
     /** Copia um dos códigos Pix do projeto para a área de transferência. */
     copyPixCode(option: PixOption): Promise<void>;
+    /** Como ligar um agente de IA ao app (docs/mcp.md). */
+    agents(): Promise<AgentsInfo>;
+    /** Copia o comando que liga o Claude Code ao MacleanFy. */
+    copyAgentCommand(): Promise<void>;
   };
   history: {
     get(): Promise<History>;

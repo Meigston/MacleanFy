@@ -26,6 +26,7 @@ import {
   type UpdateState,
 } from '../shared/api';
 import { SUPPORT, isPixOption } from '../shared/support';
+import { agentsInfo } from './agents';
 import { COLLECTORS } from './ai/collectors';
 import { createContext } from './ai/context';
 import { AiScanner } from './ai/scanner';
@@ -100,7 +101,14 @@ export function isAllowedExternal(url: string): boolean {
   return EXTERNAL_ALLOWLIST.some((prefix) => url.startsWith(prefix));
 }
 
-export function registerIpc(): void {
+/** O que a interface divide com os agentes de IA (src/main/agents). */
+export interface IpcServices {
+  disk: DiskMap;
+  whole: WholeDisk;
+  history: HistoryStore;
+}
+
+export function registerIpc(): IpcServices {
   const engine = new Engine();
   const performance = new PerformanceMonitor();
   // A memória por app e o encerrar. O próprio app e os processos dele nunca entram no que se encerra.
@@ -381,6 +389,13 @@ export function registerIpc(): void {
     if (isPixOption(option)) clipboard.writeText(SUPPORT.pix[option]);
   });
 
+  handle(CHANNELS.agentsInfo, () => agentsInfo());
+  // Como o Pix: a interface não manda texto para a área de transferência, só pede o comando.
+  handle(CHANNELS.agentsCopy, () => {
+    const { command } = agentsInfo();
+    if (command) clipboard.writeText(command);
+  });
+
   handle(CHANNELS.reveal, (_sender, path: unknown) => {
     if (typeof path !== 'string') return;
     const isRelated = [...knownApps.values()].some((info) => info.related.some((r) => r.path === path));
@@ -389,4 +404,6 @@ export function registerIpc(): void {
       shell.showItemInFolder(path);
     }
   });
+
+  return { disk, whole, history };
 }

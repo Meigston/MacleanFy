@@ -1,0 +1,11 @@
+#!/bin/sh
+# O servidor MCP do MacleanFy, para agentes de IA (Claude Code, Claude Desktop e outros).
+# É o próprio executável do app rodando como Node: não precisa de Node instalado.
+#
+#   claude mcp add --scope user macleanfy -- "/Applications/MacleanFy.app/Contents/Resources/bin/macleanfy-mcp"
+#
+# Se o MacleanFy estiver fechado, o servidor o abre. Nada é apagado sem aprovação na janela do app.
+here=$(cd "$(dirname "$0")" && pwd -P) || exit 1
+app=$(cd "$here/../../.." && pwd -P) || exit 1
+export MACLEANFY_APP="$app"
+ELECTRON_RUN_AS_NODE=1 exec "$app/Contents/MacOS/MacleanFy" "$app/Contents/Resources/app.asar/out/main/mcp.js" "$@"
