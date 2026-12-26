@@ -21,6 +21,21 @@ const DOCKER_PATHS = [
 const VALID_DOCKER_TYPES = ['images', 'containers', 'local volumes', 'build cache'];
 
 /**
+ * What each listed item runs when it is cleaned: only its own kind goes. Volumes are never listed:
+ * they hold databases and other data a prune cannot tell from leftovers.
+ */
+const PRUNE: Record<string, string[]> = {
+  'docker:images': ['image', 'prune', '-af'],
+  'docker:containers': ['container', 'prune', '-f'],
+  'docker:build-cache': ['builder', 'prune', '-af'],
+};
+
+/** The docker arguments that clean one listed item, or null for anything else. */
+export function pruneArgs(path: string): string[] | null {
+  return PRUNE[path] ?? null;
+}
+
+/**
  * Finds the Docker binary in known safe locations.
  */
 async function findDockerBinary(): Promise<string | null> {
@@ -93,7 +108,7 @@ export class DockerScanner extends BaseScanner {
         
         // Validate that the type is one we expect (security check)
         const normalizedType = type?.toLowerCase().trim();
-        if (!normalizedType || !VALID_DOCKER_TYPES.includes(normalizedType)) {
+        if (!normalizedType || !VALID_DOCKER_TYPES.includes(normalizedType) || normalizedType === 'local volumes') {
           continue;
         }
 
@@ -145,6 +160,7 @@ export class DockerScanner extends BaseScanner {
 
     const errors: string[] = [];
     let freedSpace = 0;
+    let cleanedItems = 0;
 
     try {
       // Ensure we have a valid Docker path from the scan
@@ -162,14 +178,22 @@ export class DockerScanner extends BaseScanner {
         };
       }
 
-      const beforeSize = items.reduce((sum, item) => sum + item.size, 0);
-      
-      // Use spawn with explicit arguments instead of exec
-      // Note: We intentionally exclude --volumes to prevent accidental data loss
-      // Users who want to clean volumes should do so manually
-      await execCommand(this.dockerPath, ['system', 'prune', '-af']);
-      
-      freedSpace = beforeSize;
+      // Each ticked item prunes only its own kind: ticking the build cache leaves the images alone.
+      for (const item of items) {
+        const args = pruneArgs(item.path);
+        if (!args) {
+          errors.push(`Unknown Docker item: ${item.path}`);
+          continue;
+        }
+        try {
+          await execCommand(this.dockerPath, args);
+          freedSpace += item.size;
+          cleanedItems++;
+        } catch (error) {
+          const message = error instanceof Error ? error.message : 'Unknown error';
+          errors.push(`Docker cleanup failed: ${message}`);
+        }
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown error';
       errors.push(`Docker cleanup failed: ${message}`);
@@ -177,7 +201,7 @@ export class DockerScanner extends BaseScanner {
 
     return {
       category: this.category,
-      cleanedItems: errors.length === 0 ? items.length : 0,
+      cleanedItems,
       freedSpace,
       errors,
     };

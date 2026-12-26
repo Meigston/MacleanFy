@@ -100,7 +100,8 @@ A cleaner deletes files. These are the guards:
 
 - **Scanning only reads.** Nothing is deleted before you review the list and confirm.
 - **Only safe categories are pre-selected.** Moderate and risky ones wait for your choice.
-  So does Docker, because cleaning it runs `docker system prune -af`.
+  So does Docker: each ticked item cleans only its own kind (build cache, unused images or
+  stopped containers), and volumes are never touched.
 - **Risky items ask for an extra confirmation**, and the dialog shows the warning for each.
 - **You can do a dry run.** It walks through everything without deleting.
 - **System paths are off limits.** `/System`, `/usr`, `/bin`, `/etc` and the like are

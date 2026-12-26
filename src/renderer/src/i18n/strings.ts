@@ -1322,7 +1322,7 @@ interface CategoryText {
 /** Em inglês valem os textos do núcleo; aqui só entra o que a interface muda. */
 export const categoryEn: Partial<Record<CategoryId, Partial<CategoryText>>> = {
   'temp-files': { description: 'Temporary files idle for over a day in /tmp and /var/folders' },
-  docker: { note: 'Runs docker system prune -af: removes everything unused, not just the ticked item' },
+  docker: { note: 'Each ticked item prunes only its own kind: unused images, stopped containers or the build cache. Volumes are never touched.' },
   'language-files': { note: 'May break apps if you switch system language, and invalidates the app signature' },
 };
 
@@ -1366,7 +1366,7 @@ export const categoryPt: Record<CategoryId, CategoryText> = {
   docker: {
     name: 'Docker',
     description: 'Imagens, contêineres e cache de build sem uso',
-    note: 'Roda docker system prune -af: remove tudo o que não está em uso, não só o item marcado',
+    note: 'Cada item marcado limpa só o próprio tipo: imagens sem uso, contêineres parados ou o cache de build. Os volumes nunca são tocados.',
   },
   'ios-backups': {
     name: 'Backups do iOS',

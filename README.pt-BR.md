@@ -112,7 +112,8 @@ Um limpador apaga arquivos. Estas são as travas:
 
 - **Analisar só lê.** Nada é apagado antes de você conferir a lista e confirmar.
 - **Só o que é seguro vem marcado.** Categorias moderadas e arriscadas esperam a sua escolha.
-  O Docker também, porque a limpeza dele é um `docker system prune -af`.
+  O Docker também: cada item marcado limpa só o próprio tipo (cache de build, imagens sem uso
+  ou contêineres parados), e os volumes nunca são tocados.
 - **Itens arriscados pedem uma confirmação a mais**, e o diálogo mostra o aviso de cada um.
 - **Dá para simular.** A opção "Só simular" percorre tudo sem apagar nada.
 - **Caminhos do sistema são intocáveis.** `/System`, `/usr`, `/bin`, `/etc` e afins são

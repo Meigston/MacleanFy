@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
-import { DockerScanner } from './docker.js';
+import { DockerScanner, pruneArgs } from './docker.js';
 
 // Mock child_process spawn
 const mockSpawn = vi.fn();
@@ -105,5 +105,12 @@ describe('DockerScanner', () => {
       expect(type.toLowerCase()).toMatch(/^(images|containers|local volumes|build cache)$/);
     });
   });
-});
 
+  it('prunes only the kind of the ticked item, and never volumes', () => {
+    expect(pruneArgs('docker:build-cache')).toEqual(['builder', 'prune', '-af']);
+    expect(pruneArgs('docker:images')).toEqual(['image', 'prune', '-af']);
+    expect(pruneArgs('docker:containers')).toEqual(['container', 'prune', '-f']);
+    expect(pruneArgs('docker:local-volumes')).toBeNull();
+    expect(pruneArgs('docker:system')).toBeNull();
+  });
+});
