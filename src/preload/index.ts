@@ -16,6 +16,8 @@ const api: MacleanFyApi = {
     openExternal: (url) => ipcRenderer.invoke(CHANNELS.openExternal, url),
     reveal: (path) => ipcRenderer.invoke(CHANNELS.reveal, path),
     copyPixCode: (option) => ipcRenderer.invoke(CHANNELS.copyPixCode, option),
+    agents: () => ipcRenderer.invoke(CHANNELS.agentsInfo),
+    copyAgentCommand: () => ipcRenderer.invoke(CHANNELS.agentsCopy),
   },
   history: {
     get: () => ipcRenderer.invoke(CHANNELS.historyGet),

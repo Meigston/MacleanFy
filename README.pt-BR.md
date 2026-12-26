@@ -106,6 +106,19 @@ ao reiniciar. Dá para buscar na hora em *Sobre e ajustes*.
 
 ![Limpeza inteligente](docs/screenshots/limpeza.png)
 
+## Agentes de IA (MCP)
+
+O Claude Code, o Claude Desktop e outros clientes MCP analisam e limpam o Mac pelo MacleanFy,
+com os mesmos scanners e as mesmas regras de segurança do app. Nada é apagado antes de você
+clicar em **Apagar** na janela de aprovação que o MacleanFy mostra. Para ligar, uma vez:
+
+```bash
+claude mcp add --scope user macleanfy -- "/Applications/MacleanFy.app/Contents/Resources/bin/macleanfy-mcp"
+```
+
+A página Sobre mostra o comando com um botão de copiar. O [docs/mcp.md](docs/mcp.md) traz as
+ferramentas, o desenho e o prompt `limpeza-inteligente`.
+
 ## Segurança
 
 Um limpador apaga arquivos. Estas são as travas:
@@ -213,6 +226,8 @@ src/
   preload/    a única ponte entre a interface e o processo principal
   shared/     o contrato dessa ponte
   renderer/   a interface em React
+  mcp/        o servidor macleanfy-mcp para agentes de IA (docs/mcp.md)
+skills/       a skill de limpeza inteligente para agentes de IA
 site/         a página de macleanfy.com, estática e sem dependências (`pnpm site:build`)
 ```
 

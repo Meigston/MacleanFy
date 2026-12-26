@@ -75,6 +75,8 @@ module.exports = {
     extraResources: [
       { from: 'build/locales/en.lproj/InfoPlist.strings', to: 'en.lproj/InfoPlist.strings' },
       { from: 'build/locales/pt_BR.lproj/InfoPlist.strings', to: 'pt_BR.lproj/InfoPlist.strings' },
+      // O lançador do servidor MCP (docs/mcp.md): roda out/main/mcp.js com o executável do app.
+      { from: 'build/bin/macleanfy-mcp', to: 'bin/macleanfy-mcp' },
     ],
   },
 

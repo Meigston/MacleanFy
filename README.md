@@ -94,6 +94,19 @@ without sending any of your data. When there is a new version it tells you; it o
 downloads if you ask, and installs on restart. You can check right away under *About &
 settings*.
 
+## AI agents (MCP)
+
+Claude Code, Claude Desktop and other MCP clients can scan and clean the Mac through
+MacleanFy, with the same scanners and safety rules as the app. Nothing is deleted until you
+click **Delete** in the approval window MacleanFy brings up. Connect it once:
+
+```bash
+claude mcp add --scope user macleanfy -- "/Applications/MacleanFy.app/Contents/Resources/bin/macleanfy-mcp"
+```
+
+The About page shows the command with a copy button. [docs/mcp.md](docs/mcp.md) has the tools,
+the design and the `limpeza-inteligente` (smart cleanup) prompt.
+
 ## Safety
 
 A cleaner deletes files. These are the guards:
@@ -201,6 +214,8 @@ src/
   preload/    the only bridge between the interface and the main process
   shared/     the contract of that bridge
   renderer/   the React interface
+  mcp/        the macleanfy-mcp server for AI agents (docs/mcp.md)
+skills/       the smart cleanup skill for AI agents
 site/         the macleanfy.com page, static and dependency-free (`pnpm site:build`)
 ```
 

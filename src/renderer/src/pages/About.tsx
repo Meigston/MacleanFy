@@ -1,4 +1,6 @@
-import { CircleAlert, CircleCheck, CircleUserRound, ExternalLink, Heart, Languages, Lock, Scale } from 'lucide-react';
+import { Bot, CircleAlert, CircleCheck, CircleUserRound, ExternalLink, Heart, Languages, Lock, Scale } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import type { AgentsInfo } from '../../../shared/api';
 import airdroidfyUrl from '../assets/airdroidfy.png';
 import logoUrl from '../assets/logo.webp';
 import { Button, Spinner } from '../components/ui';
@@ -64,6 +66,45 @@ function UpdateStatus() {
         </button>
       )}
     </p>
+  );
+}
+
+/** Como ligar um agente de IA: o comando pronto para colar no terminal. */
+function AgentsCard() {
+  const { t } = useT();
+  const [info, setInfo] = useState<AgentsInfo | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    void window.macleanfy.system.agents().then(setInfo);
+  }, []);
+
+  const copy = () => {
+    void window.macleanfy.system.copyAgentCommand().then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    });
+  };
+
+  return (
+    <article className="card about__card about__card--stack">
+      <h2 className="about__title">
+        <Bot size={16} />
+        {t('about.agents.title')}
+      </h2>
+      <p className="about__text">{t('about.agents.text')}</p>
+      {info?.command ? (
+        <>
+          <code className="about__code">{info.command}</code>
+          <div className="about__links">
+            <Button onClick={copy}>{t(copied ? 'about.agents.copied' : 'about.agents.copy')}</Button>
+          </div>
+        </>
+      ) : (
+        info && <p className="about__text">{t('about.agents.dev')}</p>
+      )}
+      {info && !info.listening && <p className="about__text">{t('about.agents.off')}</p>}
+    </article>
   );
 }
 
@@ -143,6 +184,8 @@ export function About() {
               {t('action.grant')}
             </Button>
           </article>
+
+          <AgentsCard />
 
           <article className="card about__card about__card--wide">
             <h2 className="about__title">

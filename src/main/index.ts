@@ -1,6 +1,7 @@
 import { app, BrowserWindow, shell } from 'electron';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { startAgents } from './agents';
 import { captureWhenIdle } from './capture';
 import { registerDemoIpc } from './demo';
 import { isAllowedExternal, registerIpc } from './ipc';
@@ -76,7 +77,12 @@ function createWindow(): BrowserWindow {
 
 void app.whenReady().then(() => {
   if (demo) registerDemoIpc();
-  else registerIpc();
+  else {
+    const services = registerIpc();
+    // Os agentes de IA (o macleanfy-mcp) falam com o app aberto por um socket da conta.
+    // Capturas e gravações nunca abrem o socket.
+    if (!offscreen) void startAgents(services, () => BrowserWindow.getAllWindows()[0] ?? null);
+  }
   createWindow();
 
   app.on('activate', () => {
