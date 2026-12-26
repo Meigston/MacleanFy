@@ -22,6 +22,9 @@ describe('CATEGORIES', () => {
       'launch-agents',
       'app-leftovers',
       'simulators',
+      'project-caches',
+      'ide-versions',
+      'installers',
     ];
 
     expect(Object.keys(CATEGORIES).sort()).toEqual(expectedIds.sort());

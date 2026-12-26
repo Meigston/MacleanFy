@@ -201,8 +201,26 @@ function scanFixtures(lang: Lang): Record<CategoryId, ItemDTO[]> {
       ['Pixel 7 API 33', 'Android 13 · API 33 · Google APIs', '~/.android/avd/Pixel_7_API_33.avd', 4.1 * GB, 160, ['unavailable']],
       ['Pixel Tablet API 34', 'Android 14 · API 34 · Google Play', '~/.android/avd/Pixel_Tablet_API_34.avd', 3.7 * GB, 41],
     ]),
+    'project-caches': items([
+      ['loja-online · .angular/cache', '~/Projetos/loja-online/.angular/cache', 6.8 * GB],
+      ['loja-online-checkout · .angular/cache', '~/Projetos/loja-online/.worktrees/checkout/.angular/cache', 4.2 * GB],
+      ['app-financas · .next/cache', '~/Projetos/app-financas/.next/cache', 1.4 * GB],
+      ['api-pagamentos · .nx/cache', '~/Projetos/api-pagamentos/.nx/cache', 0.62 * GB],
+      ['site-portfolio · node_modules/.vite', '~/Projetos/site-portfolio/node_modules/.vite', 0.18 * GB],
+    ]),
+    'ide-versions': items([
+      ['IntelliJIdea 2025.2 · cache', '~/Library/Caches/JetBrains/IntelliJIdea2025.2', 3.1 * GB],
+      ['IntelliJIdea 2025.1 · cache', '~/Library/Caches/JetBrains/IntelliJIdea2025.1', 2.6 * GB],
+      ['AndroidStudio 2024.3 · cache', '~/Library/Caches/Google/AndroidStudio2024.3', 1.9 * GB],
+      ['IntelliJIdea 2025.1 · settings', '~/Library/Application Support/JetBrains/IntelliJIdea2025.1', 0.44 * GB],
+    ]),
+    installers: items([
+      ['android-studio-mac_arm.dmg', '~/Downloads/android-studio-mac_arm.dmg', 1.1 * GB, false],
+      ['Docker.dmg', '~/Downloads/Docker.dmg', 0.62 * GB, false],
+      ['LM-Studio-0.4.7-arm64.dmg', '~/Downloads/LM-Studio-0.4.7-arm64.dmg', 0.51 * GB, false],
+    ]),
   };
-}
+
 
 type DeviceFixture = [name: string, detail: string, where: string, size: number, usedDaysAgo: number, flags?: ItemFlag[]];
 
