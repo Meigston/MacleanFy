@@ -16,7 +16,10 @@ export type CategoryId =
   | 'duplicates'
   | 'launch-agents'
   | 'app-leftovers'
-  | 'simulators';
+  | 'simulators'
+  | 'project-caches'
+  | 'ide-versions'
+  | 'installers';
 
 export type CategoryGroup = 'System Junk' | 'Development' | 'Storage' | 'Browsers' | 'Large Files';
 
@@ -229,6 +232,31 @@ export const CATEGORIES: Record<CategoryId, Category> = {
     description: 'iOS simulators (Xcode) and Android emulators (Android Studio), with the space each one takes',
     safetyLevel: 'moderate',
     safetyNote: 'Deleting a virtual device removes its apps and data; you can create a new one in Xcode or Android Studio. The ones open right now cannot be ticked.',
+  },
+  'project-caches': {
+    id: 'project-caches',
+    name: 'Project Build Caches',
+    group: 'Development',
+    description: 'Build caches inside your projects and agent worktrees: Angular, Next.js, Nx, Turborepo, Parcel, Vite',
+    safetyLevel: 'safe',
+    safetyNote: 'The next build of that project is slower while the cache fills again. Projects with a dev server or build running cannot be ticked.',
+  },
+  'ide-versions': {
+    id: 'ide-versions',
+    name: 'Old IDE Versions',
+    group: 'Development',
+    description: 'Caches, logs and settings that older versions of JetBrains IDEs and Android Studio left behind',
+    safetyLevel: 'safe',
+    safetyNote: 'The newest version of each IDE and the one installed stay; the newer version already imported its settings.',
+  },
+  installers: {
+    id: 'installers',
+    name: 'Installers of Installed Apps',
+    group: 'Storage',
+    description: 'Disk images and packages in Downloads and on the Desktop for apps that are already installed',
+    safetyLevel: 'safe',
+    safetyNote: 'A disk image mounted right now cannot be ticked.',
+    supportsFileSelection: true,
   },
 };
 

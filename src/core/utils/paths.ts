@@ -30,6 +30,7 @@ export const PATHS = {
   cocoapodsCache: join(HOME, 'Library', 'Caches', 'CocoaPods'),
   gradleCache: join(HOME, '.gradle', 'caches'),
   cargoCache: join(HOME, '.cargo', 'registry'),
+  nugetHttpCache: join(HOME, '.local', 'share', 'NuGet', 'http-cache'),
 
   iosBackups: join(HOME, 'Library', 'Application Support', 'MobileSync', 'Backup'),
 

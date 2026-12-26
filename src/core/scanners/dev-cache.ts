@@ -17,6 +17,8 @@ export class DevCacheScanner extends BaseScanner {
       { name: 'CocoaPods cache', path: PATHS.cocoapodsCache },
       { name: 'Gradle cache', path: PATHS.gradleCache },
       { name: 'Cargo cache', path: PATHS.cargoCache },
+      // Only the download cache: ~/.nuget/packages holds what builds restore from, private feeds included.
+      { name: 'NuGet HTTP cache', path: PATHS.nugetHttpCache },
     ];
 
     for (const dev of devPaths) {

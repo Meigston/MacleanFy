@@ -9,11 +9,14 @@ import {
   FileArchive,
   FileStack,
   Globe,
+  Hammer,
+  History,
   HardDrive,
   Hourglass,
   Languages,
   Mail,
   MonitorCog,
+  PackageCheck,
   PackageX,
   Rocket,
   ScrollText,
@@ -64,6 +67,9 @@ export const CATEGORY_ICONS: Record<CategoryId, LucideIcon> = {
   'launch-agents': Rocket,
   'app-leftovers': PackageX,
   simulators: TabletSmartphone,
+  'project-caches': Hammer,
+  'ide-versions': History,
+  installers: PackageCheck,
 };
 
 export const ALL_CATEGORY_IDS = Object.keys(CATEGORIES) as CategoryId[];

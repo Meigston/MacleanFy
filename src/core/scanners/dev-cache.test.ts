@@ -40,6 +40,7 @@ describe('DevCacheScanner', () => {
       cocoapodsCache: join(testDir, 'nonexistent'),
       gradleCache: join(testDir, 'nonexistent'),
       cargoCache: join(testDir, 'nonexistent'),
+      nugetHttpCache: join(testDir, 'nonexistent'),
       xcodeDerivedData: join(testDir, 'nonexistent'),
       xcodeArchives: join(testDir, 'nonexistent'),
     });
@@ -66,6 +67,7 @@ describe('DevCacheScanner', () => {
       cocoapodsCache: join(testDir, 'nonexistent'),
       gradleCache: join(testDir, 'nonexistent'),
       cargoCache: join(testDir, 'nonexistent'),
+      nugetHttpCache: join(testDir, 'nonexistent'),
       xcodeDerivedData: derivedData,
       xcodeArchives: join(testDir, 'nonexistent'),
     });
@@ -85,6 +87,7 @@ describe('DevCacheScanner', () => {
       cocoapodsCache: join(testDir, 'nonexistent'),
       gradleCache: join(testDir, 'nonexistent'),
       cargoCache: join(testDir, 'nonexistent'),
+      nugetHttpCache: join(testDir, 'nonexistent'),
       xcodeDerivedData: join(testDir, 'nonexistent'),
       xcodeArchives: join(testDir, 'nonexistent'),
     });
@@ -107,6 +110,7 @@ describe('DevCacheScanner', () => {
       cocoapodsCache: join(testDir, 'nonexistent'),
       gradleCache: join(testDir, 'nonexistent'),
       cargoCache: join(testDir, 'nonexistent'),
+      nugetHttpCache: join(testDir, 'nonexistent'),
       xcodeDerivedData: join(testDir, 'nonexistent'),
       xcodeArchives: join(testDir, 'nonexistent'),
     });
@@ -130,6 +134,7 @@ describe('DevCacheScanner', () => {
       cocoapodsCache: join(testDir, 'nonexistent'),
       gradleCache: join(testDir, 'nonexistent'),
       cargoCache: join(testDir, 'nonexistent'),
+      nugetHttpCache: join(testDir, 'nonexistent'),
       xcodeDerivedData: join(testDir, 'nonexistent'),
       xcodeArchives: xcodeArchives,
     });
@@ -152,6 +157,7 @@ describe('DevCacheScanner', () => {
       cocoapodsCache: join(testDir, 'nonexistent'),
       gradleCache: join(testDir, 'nonexistent'),
       cargoCache: join(testDir, 'nonexistent'),
+      nugetHttpCache: join(testDir, 'nonexistent'),
       xcodeDerivedData: join(testDir, 'nonexistent'),
       xcodeArchives: xcodeArchives,
     });

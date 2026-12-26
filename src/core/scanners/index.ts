@@ -17,6 +17,9 @@ import { DuplicatesScanner } from './duplicates.js';
 import { LaunchAgentsScanner } from './launch-agents.js';
 import { AppLeftoversScanner } from './app-leftovers.js';
 import { SimulatorsScanner } from './simulators.js';
+import { ProjectCachesScanner } from './project-caches.js';
+import { IdeVersionsScanner } from './ide-versions.js';
+import { InstallersScanner } from './installers.js';
 
 export const ALL_SCANNERS: Record<CategoryId, Scanner> = {
   'system-cache': new SystemCacheScanner(),
@@ -37,6 +40,9 @@ export const ALL_SCANNERS: Record<CategoryId, Scanner> = {
   'launch-agents': new LaunchAgentsScanner(),
   'app-leftovers': new AppLeftoversScanner(),
   'simulators': new SimulatorsScanner(),
+  'project-caches': new ProjectCachesScanner(),
+  'ide-versions': new IdeVersionsScanner(),
+  'installers': new InstallersScanner(),
 };
 
 export function getScanner(categoryId: CategoryId): Scanner {
@@ -70,4 +76,7 @@ export {
   LaunchAgentsScanner,
   AppLeftoversScanner,
   SimulatorsScanner,
+  ProjectCachesScanner,
+  IdeVersionsScanner,
+  InstallersScanner,
 };

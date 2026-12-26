@@ -1413,6 +1413,21 @@ export const categoryPt: Record<CategoryId, CategoryText> = {
     description: 'Simuladores do iOS (Xcode) e emuladores do Android (Android Studio), com o espaço de cada um',
     note: 'Apagar um aparelho virtual tira os apps e os dados dele; dá para criar outro no Xcode ou no Android Studio. Os que estão abertos agora não podem ser marcados.',
   },
+  'project-caches': {
+    name: 'Cache de build dos projetos',
+    description: 'Cache de build dentro dos projetos e das worktrees de agentes: Angular, Next.js, Nx, Turborepo, Parcel, Vite',
+    note: 'O próximo build daquele projeto fica mais lento enquanto o cache enche de novo. Projeto com servidor de desenvolvimento ou build rodando não pode ser marcado.',
+  },
+  'ide-versions': {
+    name: 'Versões antigas de IDEs',
+    description: 'Caches, logs e configurações que versões antigas das IDEs JetBrains e do Android Studio deixaram',
+    note: 'Ficam a versão mais nova de cada IDE e a instalada; a versão nova já importou as configurações.',
+  },
+  installers: {
+    name: 'Instaladores de apps instalados',
+    description: 'Imagens de disco e pacotes em Downloads e na Mesa de apps que já estão instalados',
+    note: 'Imagem de disco montada agora não pode ser marcada.',
+  },
 };
 
 export const groupPt: Record<CategoryGroup, string> = {

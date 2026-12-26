@@ -23,6 +23,9 @@ describe("scanners index", () => {
       "launch-agents",
       "app-leftovers",
       "simulators",
+      "project-caches",
+      "ide-versions",
+      "installers",
     ];
 
     expect(Object.keys(ALL_SCANNERS).sort()).toEqual(expectedIds.sort());
@@ -38,7 +41,7 @@ describe("scanners index", () => {
   it("should get all scanners", () => {
     const scanners = getAllScanners();
 
-    expect(scanners).toHaveLength(18);
+    expect(scanners).toHaveLength(21);
     for (const scanner of scanners) {
       expect(scanner.category).toBeDefined();
       expect(scanner.scan).toBeDefined();
