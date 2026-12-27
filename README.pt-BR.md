@@ -66,14 +66,14 @@ administrador, abrem Itens de Início nos Ajustes. Os apps de "Abrir ao iniciar 
 aparecem depois que você deixa o MacleanFy controlar os Eventos do Sistema, que o macOS
 pergunta uma vez.
 
-**Limpeza.** Dezoito categorias em cinco grupos. Cada uma traz o nível de risco, e dá para
+**Limpeza.** Vinte e uma categorias em cinco grupos. Cada uma traz o nível de risco, e dá para
 abrir a categoria e escolher item a item.
 
 | Grupo | Categorias |
 | --- | --- |
 | Lixo do sistema | cache de aplicativos, logs, temporários, arquivos de idioma, launch agents órfãos, sobras de apps removidos |
-| Desenvolvimento | caches de npm/Yarn/pnpm/pip/Gradle/Cargo/CocoaPods/Xcode, Homebrew, Docker, `node_modules` parados, simuladores do iOS e emuladores do Android (cada um com o tamanho, a versão do sistema e quando foi aberto) |
-| Armazenamento | Lixeira, downloads antigos, backups do iOS, anexos do Mail, arquivos duplicados |
+| Desenvolvimento | caches de npm/Yarn/pnpm/pip/Gradle/Cargo/CocoaPods/NuGet/Xcode, Homebrew, Docker, `node_modules` parados, simuladores do iOS e emuladores do Android (cada um com o tamanho, a versão do sistema e quando foi aberto), cache de build dos projetos e das worktrees de agentes (Angular, Next.js, Nx, Turborepo, Parcel, Vite), o que versões antigas das IDEs JetBrains e do Android Studio deixaram |
+| Armazenamento | Lixeira, downloads antigos, instaladores de apps já instalados, backups do iOS, anexos do Mail, arquivos duplicados |
 | Navegadores | cache do Chrome, Safari, Firefox e Arc |
 | Arquivos grandes | arquivos acima de 500 MB em Downloads e Documentos |
 
