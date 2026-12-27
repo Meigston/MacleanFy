@@ -64,14 +64,14 @@ account and from your next login; system services, which need the administrator 
 open Login Items in Settings. The "Open at Login" apps only show up after you let MacleanFy
 control System Events, which macOS asks about once.
 
-**Cleaning.** Eighteen categories in five groups. Each one shows its risk level, and you can
+**Cleaning.** Twenty-one categories in five groups. Each one shows its risk level, and you can
 open a category to pick item by item.
 
 | Group | Categories |
 | --- | --- |
 | System junk | app caches, logs, temporary files, language files, orphaned launch agents, leftovers from removed apps |
-| Development | npm/Yarn/pnpm/pip/Gradle/Cargo/CocoaPods/Xcode caches, Homebrew, Docker, stale `node_modules`, iOS simulators and Android emulators (each with its size, system version and when it was last opened) |
-| Storage | Trash, old downloads, iOS backups, Mail attachments, duplicate files |
+| Development | npm/Yarn/pnpm/pip/Gradle/Cargo/CocoaPods/NuGet/Xcode caches, Homebrew, Docker, stale `node_modules`, iOS simulators and Android emulators (each with its size, system version and when it was last opened), build caches inside projects and agent worktrees (Angular, Next.js, Nx, Turborepo, Parcel, Vite), what older versions of JetBrains IDEs and Android Studio left behind |
+| Storage | Trash, old downloads, installers of apps already installed, iOS backups, Mail attachments, duplicate files |
 | Browsers | Chrome, Safari, Firefox and Arc caches |
 | Large files | files over 500 MB in Downloads and Documents |
 
