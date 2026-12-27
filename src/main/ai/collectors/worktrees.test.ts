@@ -7,10 +7,19 @@ import { DAY, NOW, age, fakeContext, put, sandbox, type FakeOptions } from '../t
 import type { AiContext, Found } from '../types';
 import { parseStatus, parseWorktreeList, worktreeCollectors } from './worktrees';
 
-/** git sem a configuração da conta de quem roda os testes. */
+/**
+ * git sem a configuração da conta de quem roda os testes, e sem a manutenção automática: depois de
+ * um commit, o git novo (2.56 no CI) roda a manutenção em segundo plano, e ela pode podar o
+ * registro de uma worktree sumida enquanto o teste confere que o app não o podou.
+ */
 const GIT_ENV = {
   GIT_CONFIG_GLOBAL: '/dev/null',
   GIT_CONFIG_NOSYSTEM: '1',
+  GIT_CONFIG_COUNT: '2',
+  GIT_CONFIG_KEY_0: 'maintenance.auto',
+  GIT_CONFIG_VALUE_0: 'false',
+  GIT_CONFIG_KEY_1: 'gc.auto',
+  GIT_CONFIG_VALUE_1: '0',
   GIT_AUTHOR_NAME: 'Test',
   GIT_AUTHOR_EMAIL: 'test@example.com',
   GIT_COMMITTER_NAME: 'Test',
