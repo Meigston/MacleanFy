@@ -11,6 +11,36 @@ export interface ReleaseNote {
  * do GitHub; aqui entra só o que a pessoa nota ao abrir o app.
  */
 export const RELEASE_NOTES: Record<string, Record<Locale, ReleaseNote[]>> = {
+  '0.1.8': {
+    'pt-BR': [
+      {
+        title: 'Agentes de IA',
+        text: 'O Claude Code, o Claude Desktop e outros agentes de IA analisam e limpam o Mac pelo MacleanFy, com as mesmas regras do app. Antes de apagar, o MacleanFy mostra nesta janela quem pede, quantos itens são e o total, e nada sai sem o seu clique em Apagar. Em Sobre fica o comando que liga o Claude Code ao app, com um botão de copiar.',
+      },
+      {
+        title: 'Limpeza para quem programa',
+        text: 'Três categorias novas: o cache de build dos projetos e das worktrees (Angular, Next.js, Nx, Turborepo, Parcel, Vite), que cresce a cada build e nunca diminui sozinho; o que versões antigas das IDEs JetBrains e do Android Studio deixaram para trás; e os instaladores .dmg e .pkg de apps que já estão instalados. Projeto com build rodando e imagem de disco montada ficam de fora.',
+      },
+      {
+        title: 'Docker sem surpresa',
+        text: 'Marcar o cache de build do Docker limpa só o cache de build, e não mais as imagens e os contêineres junto. Os volumes, que guardam bancos de dados, não aparecem mais. O cache de desenvolvimento passa a incluir o cache de downloads do NuGet.',
+      },
+    ],
+    en: [
+      {
+        title: 'AI agents',
+        text: 'Claude Code, Claude Desktop and other AI agents scan and clean the Mac through MacleanFy, under the same rules as the app. Before deleting, MacleanFy shows in this window who is asking, how many items and the total, and nothing goes until you click Delete. About shows the command that connects Claude Code to the app, with a copy button.',
+      },
+      {
+        title: 'Cleanup for developers',
+        text: 'Three new categories: the build caches of projects and worktrees (Angular, Next.js, Nx, Turborepo, Parcel, Vite), which grow with every build and never shrink on their own; what older versions of JetBrains IDEs and Android Studio left behind; and the .dmg and .pkg installers of apps that are already installed. Projects with a build running and mounted disk images stay out.',
+      },
+      {
+        title: 'Docker without surprises',
+        text: 'Ticking the Docker build cache cleans only the build cache, no longer the images and containers along with it. Volumes, which hold databases, are no longer listed. The development cache now includes the NuGet download cache.',
+      },
+    ],
+  },
   '0.1.7': {
     'pt-BR': [
       {
