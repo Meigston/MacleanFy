@@ -116,6 +116,13 @@ describe('presenting results', () => {
     expect(out).toEqual({ size: '1.50 MB', count: 3, lastUsed: null, items: [{ size: '2.00 GB' }] });
   });
 
+  it('writes what an unmeasured category takes and the overcount as sizes too', () => {
+    expect(present({ overcount: 9_000_000_000, unmeasured: { reason: 'docker-off', occupied: 62_700_000_000 } })).toEqual({
+      overcount: '9.00 GB',
+      unmeasured: { reason: 'docker-off', occupied: '62.7 GB' },
+    });
+  });
+
   it('tells the model how to follow a pending job', () => {
     const text = render({ pending: true, job: 'job-3', method: 'clean', startedAt: 1, stage: 'aguardando aprovação' });
     expect(text).toContain('wait_job');

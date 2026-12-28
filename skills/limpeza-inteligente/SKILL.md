@@ -84,7 +84,9 @@ na janela antes de apagar.
 2. `whole_disk`: onde está o espaço. A primeira medida pode voltar pendente; acompanhe com
    `wait_job`.
 3. `scan` com `["project-caches", "ide-versions", "installers", "dev-cache", "docker", "simulators", "trash"]`.
-   Depois, se precisar, `scan_ai_leftovers` para as sobras das ferramentas de IA.
+   Categoria com `unmeasured` não foi medida: com o Docker desligado, diga quanto ele ocupa em vez
+   de dizer que não há o que limpar. Depois, se precisar, `scan_ai_leftovers` para as sobras das
+   ferramentas de IA.
 4. `list_items` para ver os caminhos de uma categoria.
 5. Mostre a tabela (o quê, quanto, se é seguro) e pergunte o que sai.
 6. `clean` com as categorias e os caminhos aprovados. Avise: "o pedido de aprovação apareceu na

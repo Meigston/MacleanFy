@@ -58,9 +58,9 @@ agente ⇄ MCP (stdio) ⇄ macleanfy-mcp ⇄ socket Unix 0600 ⇄ MacleanFy aber
 | Ferramenta | O que faz |
 |---|---|
 | `get_status` | versão, espaço livre, Acesso Total ao Disco e as categorias que o app conhece |
-| `whole_disk` | o disco inteiro em partes que fecham com o APFS |
+| `whole_disk` | o disco inteiro em partes que fecham com o APFS; `overcount` é o que as pastas somam a mais por causa de clones |
 | `disk_usage` | as maiores subpastas e arquivos de uma pasta da conta |
-| `scan` | analisa categorias e devolve o total e os maiores itens de cada uma |
+| `scan` | analisa categorias e devolve o total e os maiores itens de cada uma; `unmeasured` marca a que não deu para medir, como o Docker desligado |
 | `list_items` | todos os itens de uma categoria, em páginas |
 | `clean` | apaga itens da última análise, com aprovação na janela; `dry_run` só calcula |
 | `scan_ai_leftovers` / `list_ai_leftovers` | o que as ferramentas de IA deixaram no disco |

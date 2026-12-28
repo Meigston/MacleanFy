@@ -1,4 +1,4 @@
-import { CATEGORIES, type CategoryId } from '../../core/types';
+import { CATEGORIES, type CategoryId, type Unmeasured } from '../../core/types';
 import type {
   AiItemDTO,
   AiRemoveResultDTO,
@@ -121,6 +121,13 @@ function categoryInfo(id: CategoryId) {
     ...(c.safetyNote ? { note: c.safetyNote } : {}),
   };
 }
+
+const UNMEASURED_MESSAGE: Record<Unmeasured['reason'], string> = {
+  'docker-off': 'O Docker está desligado ou não respondeu. Com ele aberto, chame scan de novo para saber o que dá para limpar.',
+};
+
+/** Só se diz quanto ocupa, nunca quanto sairia: isso só o próprio Docker sabe. */
+const unmeasuredOut = (unmeasured: Unmeasured) => ({ ...unmeasured, message: UNMEASURED_MESSAGE[unmeasured.reason] });
 
 const isRunning = (item: ItemDTO) => !!item.flags?.includes('running');
 
@@ -304,6 +311,7 @@ export class AgentService {
         count: result.items.length,
         running: result.items.filter(isRunning).length,
         ...(result.error ? { error: result.error } : {}),
+        ...(result.unmeasured ? { unmeasured: unmeasuredOut(result.unmeasured) } : {}),
         top: [...result.items].sort((a, b) => b.size - a.size).slice(0, top).map(itemOut),
       }))
       .sort((a, b) => b.total - a.total);
@@ -320,6 +328,7 @@ export class AgentService {
     return {
       category: categoryInfo(params.category),
       total: result.totalSize,
+      ...(result.unmeasured ? { unmeasured: unmeasuredOut(result.unmeasured) } : {}),
       count: sorted.length,
       offset,
       items: sorted.slice(offset, offset + limit).map(itemOut),
@@ -487,6 +496,7 @@ export class AgentService {
       purgeable: whole.purgeable,
       data: whole.data,
       systemVolumes: whole.systemVolumes,
+      ...(whole.overcount > 0 ? { overcount: whole.overcount } : {}),
       snapshots: whole.snapshots,
       measuredAt: whole.measuredAt,
       stale: whole.stale,
