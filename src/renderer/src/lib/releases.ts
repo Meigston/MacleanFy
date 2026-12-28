@@ -11,6 +11,36 @@ export interface ReleaseNote {
  * do GitHub; aqui entra só o que a pessoa nota ao abrir o app.
  */
 export const RELEASE_NOTES: Record<string, Record<Locale, ReleaseNote[]>> = {
+  '0.1.9': {
+    'pt-BR': [
+      {
+        title: 'O disco inteiro com a conta certa',
+        text: 'O Chrome guarda uma cópia dele mesmo cada vez que abre, e o macOS grava essas cópias sem repetir os dados. O MacleanFy contava cada uma por inteiro, e a barra do disco podia mostrar centenas de GB a mais em caches. Agora cada arquivo repetido conta uma vez só.',
+      },
+      {
+        title: 'Docker desligado',
+        text: 'Com o Docker desligado, a linha dele mostrava “Nada encontrado”, como se não houvesse o que limpar. Agora ela diz “Docker desligado”, e ao passar o mouse aparece quanto ele ocupa no disco. Abra o Docker e analise de novo para ver o que dá para limpar.',
+      },
+      {
+        title: 'Rascunhos do Claude Code',
+        text: 'As versões novas do Claude Code guardam os rascunhos das sessões em outra pasta, que o MacleanFy não olhava. Em Sessões de IA eles voltam a aparecer, com o tamanho e a data de cada um. São só para ver, porque a sessão pode estar aberta: o próprio macOS os apaga com o tempo.',
+      },
+    ],
+    en: [
+      {
+        title: 'The whole disk, added up right',
+        text: 'Chrome keeps a copy of itself every time it opens, and macOS stores those copies without repeating the data. MacleanFy counted each one in full, so the disk bar could show hundreds of GB too much under caches. Now each repeated file counts only once.',
+      },
+      {
+        title: 'Docker is off',
+        text: 'With Docker off, its line said “Nothing found”, as if there were nothing to clean. Now it says “Docker is off”, and hovering over it shows how much Docker takes on disk. Open Docker and scan again to see what can be cleaned.',
+      },
+      {
+        title: 'Claude Code scratch files',
+        text: 'Newer versions of Claude Code keep session scratch files in another folder, which MacleanFy did not look at. They are back under AI sessions, with the size and date of each one. They are for viewing only, because the session may be open: macOS deletes them over time.',
+      },
+    ],
+  },
   '0.1.8': {
     'pt-BR': [
       {
