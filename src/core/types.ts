@@ -51,11 +51,22 @@ export interface CleanableItem {
   flags?: ItemFlag[];
 }
 
+/**
+ * The category exists on this Mac but could not be measured. An empty list alone would read as
+ * "nothing to clean", which is not what happened.
+ */
+export interface Unmeasured {
+  reason: 'docker-off';
+  /** What it takes on disk now, cleanable or not, when that can be told without it. */
+  occupied?: number;
+}
+
 export interface ScanResult {
   category: Category;
   items: CleanableItem[];
   totalSize: number;
   error?: string;
+  unmeasured?: Unmeasured;
 }
 
 export interface ScanSummary {

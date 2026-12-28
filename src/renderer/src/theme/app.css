@@ -877,6 +877,12 @@
   font-size: 12px;
 }
 
+/* Não é "nada encontrado": a linha fica acesa e o aviso, numa linha só. */
+.cat__pending--unmeasured {
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
 .cat__chevron {
   display: grid;
   color: var(--text-faint);

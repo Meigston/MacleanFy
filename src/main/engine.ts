@@ -74,6 +74,7 @@ function toDTO(categoryId: CategoryId, result: ScanResult): ScanResultDTO {
     })),
     totalSize: result.totalSize,
     error: result.error,
+    ...(result.unmeasured ? { unmeasured: result.unmeasured } : {}),
   };
 }
 
