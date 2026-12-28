@@ -342,6 +342,31 @@ describe('claude-code collector', () => {
     expect(byLabel['bash-edit-diff']).toMatchObject({ lastUsed: NOW - 2 * DAY, count: 1 });
   });
 
+  it('also shows the scratchpads newer versions keep under s/<number>, each dated by its newest file', async () => {
+    const scratch = join(box.tmp, 'claude-501', 's');
+    await put(join(scratch, '616383108691', 'scratchpad', 'x_play', 'app.aab'), 9000, 1);
+    await put(join(scratch, '616383108691', 'scratchpad', 'notes.txt'), 3000, 6);
+    await put(join(scratch, '055073738889', 'scratchpad', 'ci.log'), 3000, 9);
+    await mkdir(join(scratch, '072786242559', 'scratchpad'), { recursive: true });
+
+    const scratches = (await collect(context())).filter((item) => item.kind === 'scratch');
+    const byLabel = Object.fromEntries(scratches.map((item) => [item.label, item]));
+
+    // A pasta vazia não aparece, e nada daqui sai pelo app: a sessão dona pode estar aberta.
+    expect(Object.keys(byLabel).sort()).toEqual(['s/055073738889', 's/616383108691']);
+    expect(byLabel['s/616383108691']).toMatchObject({
+      path: join(scratch, '616383108691'),
+      project: null,
+      count: 2,
+      lastUsed: NOW - DAY,
+      confidence: 'low',
+      removal: 'none',
+      blocked: 'self-cleaning',
+    });
+    expect(byLabel['s/616383108691'].size).toBeGreaterThanOrEqual(12_000);
+    expect(byLabel['s/055073738889'].lastUsed).toBe(NOW - 9 * DAY);
+  });
+
   it('finds nothing when Claude Code is not installed', async () => {
     expect(await collect(context())).toEqual([]);
   });

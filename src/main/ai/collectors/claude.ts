@@ -650,6 +650,18 @@ async function scratchpads(ctx: AiContext, index: SessionIndex): Promise<Found[]
       if (size > 0) items.push({ ...shown, label: entry.name, project: null, path, size, count: shadows.length, lastUsed: Math.max(0, ...used) });
       continue;
     }
+    if (entry.name === 's') {
+      // As versões novas guardam o rascunho em s/<número>/scratchpad, e o número não diz de que sessão
+      // é. Sem a transcrição para datar, vale o arquivo mais novo, que o tmp_cleaner não mexe.
+      for (const session of await list(path)) {
+        if (!session.isDirectory()) continue;
+        const own = join(path, session.name);
+        const { size, newest, files } = await ctx.measure(own);
+        if (size <= 0) continue;
+        items.push({ ...shown, label: `s/${session.name}`, project: null, path: own, size, count: files, lastUsed: newest, confidence: 'low' });
+      }
+      continue;
+    }
     // Pasta de projeto: o cwd codificado começa pela barra, que vira hífen.
     if (!entry.name.startsWith('-')) continue;
 
