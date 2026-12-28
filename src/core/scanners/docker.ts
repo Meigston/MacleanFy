@@ -1,8 +1,9 @@
 import { BaseScanner } from './base-scanner.js';
 import { CATEGORIES, type ScanResult, type ScannerOptions, type CleanableItem, type CleanResult } from '../types.js';
 import { spawn } from 'child_process';
-import { access } from 'fs/promises';
+import { access, lstat } from 'fs/promises';
 import { constants } from 'fs';
+import { PATHS, sizeOnDisk } from '../utils/index.js';
 
 /**
  * Known safe Docker binary locations on macOS.
@@ -83,6 +84,15 @@ function execCommand(command: string, args: string[]): Promise<string> {
   });
 }
 
+/** The disk of Docker Desktop's virtual machine. It is sparse: what counts is the blocks, not the length. */
+async function dockerDiskSize(): Promise<number | undefined> {
+  try {
+    return sizeOnDisk(await lstat(PATHS.dockerDisk));
+  } catch {
+    return undefined;
+  }
+}
+
 export class DockerScanner extends BaseScanner {
   category = CATEGORIES['docker'];
   private dockerPath: string | null = null;
@@ -124,7 +134,9 @@ export class DockerScanner extends BaseScanner {
         }
       }
     } catch {
-      // Docker may not be installed or running
+      // Docker is installed but did not answer: only it knows what can go, so say it was not measured.
+      const occupied = await dockerDiskSize();
+      return { ...this.createResult([]), unmeasured: { reason: 'docker-off', ...(occupied ? { occupied } : {}) } };
     }
 
     return this.createResult(items);

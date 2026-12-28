@@ -1,4 +1,4 @@
-import type { CategoryId, ItemFlag } from '../core/types';
+import type { CategoryId, ItemFlag, Unmeasured } from '../core/types';
 import type { PixOption } from './support';
 
 /**
@@ -77,6 +77,8 @@ export interface ScanResultDTO {
   items: ItemDTO[];
   totalSize: number;
   error?: string;
+  /** Não deu para medir: o total zero não quer dizer que não há o que limpar. */
+  unmeasured?: Unmeasured;
 }
 
 export interface ScanProgress {

@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
+import { access, lstat } from 'fs/promises';
 import { DockerScanner, pruneArgs } from './docker.js';
 
 // Mock child_process spawn
@@ -24,6 +25,7 @@ vi.mock('fs/promises', async () => {
   return {
     ...actual,
     access: vi.fn().mockRejectedValue(new Error('Not found')),
+    lstat: vi.fn().mockRejectedValue(new Error('Not found')),
   };
 });
 
@@ -56,6 +58,48 @@ describe('DockerScanner', () => {
     const result = await scanner.scan();
     expect(result.category.id).toBe('docker');
     expect(result.items).toHaveLength(0);
+  });
+
+  describe('when Docker is installed', () => {
+    const closeWith = (code: number, stdout = '') => {
+      mockStdout.on.mockImplementation((event: string, listener: (data: string) => void) => {
+        if (event === 'data' && stdout) listener(stdout);
+      });
+      mockOn.mockImplementation((event: string, listener: (code: number) => void) => {
+        if (event === 'close') queueMicrotask(() => listener(code));
+      });
+    };
+
+    beforeEach(() => {
+      vi.mocked(access).mockResolvedValueOnce(undefined);
+    });
+
+    it('says it could not measure when the daemon is off, with the blocks its disk takes', async () => {
+      closeWith(1);
+      // Docker.raw is sparse: it claims 995 GB and holds 62.7 GB.
+      vi.mocked(lstat).mockResolvedValueOnce({ size: 994662416384, blocks: 122416376 } as Awaited<ReturnType<typeof lstat>>);
+
+      const result = await scanner.scan();
+
+      expect(result.items).toEqual([]);
+      expect(result.unmeasured).toEqual({ reason: 'docker-off', occupied: 122416376 * 512 });
+    });
+
+    it('still says so when there is no Docker Desktop disk to look at', async () => {
+      closeWith(1);
+      expect((await scanner.scan()).unmeasured).toEqual({ reason: 'docker-off' });
+    });
+
+    it('is measured, even with nothing to clean, when the daemon answers', async () => {
+      closeWith(0, 'Images\t0B\t0B\nBuild Cache\t2GB\t2GB\n');
+      const result = await scanner.scan();
+      expect(result.unmeasured).toBeUndefined();
+      expect(result.items.map((item) => item.path)).toEqual(['docker:build-cache']);
+    });
+  });
+
+  it('does not call it unmeasured on a Mac without Docker', async () => {
+    expect((await scanner.scan()).unmeasured).toBeUndefined();
   });
 
   it('should clean with dry run without calling docker', async () => {

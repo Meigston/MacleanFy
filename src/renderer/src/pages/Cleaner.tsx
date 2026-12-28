@@ -47,7 +47,7 @@ function CategoryRow({ id, result, pending, open, onToggleOpen }: CategoryRowPro
     [open, result]
   );
 
-  const classes = ['cat', state !== 'off' && 'cat--selected', result && count === 0 && !pending && 'cat--empty'];
+  const classes = ['cat', state !== 'off' && 'cat--selected', result && count === 0 && !pending && !result.unmeasured && 'cat--empty'];
 
   return (
     <div className={classes.filter(Boolean).join(' ')} data-category={id}>
@@ -88,6 +88,19 @@ function CategoryRow({ id, result, pending, open, onToggleOpen }: CategoryRowPro
             <span className="cat__pending" data-tip={result.error} data-tip-pos="left">
               <CircleAlert size={14} />
               {t('cleaner.error')}
+            </span>
+          ) : result?.unmeasured ? (
+            <span
+              className="cat__pending cat__pending--unmeasured"
+              data-tip={
+                result.unmeasured.occupied
+                  ? t(`cleaner.unmeasured.${result.unmeasured.reason}.tip.size`, { size: tr.size(result.unmeasured.occupied) })
+                  : t(`cleaner.unmeasured.${result.unmeasured.reason}.tip`)
+              }
+              data-tip-pos="left"
+            >
+              <CircleAlert size={14} />
+              {t(`cleaner.unmeasured.${result.unmeasured.reason}`)}
             </span>
           ) : !result ? (
             <span className="cat__count">—</span>

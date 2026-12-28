@@ -85,6 +85,16 @@ describe('Engine', () => {
     expect(result.error).toBe('docker is not running');
   });
 
+  it('carries to the interface that a category could not be measured', async () => {
+    const off = new FolderScanner('docker', root);
+    const scan = off.scan.bind(off);
+    off.scan = async () => ({ ...(await scan()), unmeasured: { reason: 'docker-off', occupied: 62e9 } });
+
+    const [result] = await new Engine({ docker: off }).scan(undefined);
+
+    expect(result.unmeasured).toEqual({ reason: 'docker-off', occupied: 62e9 });
+  });
+
   it('drops items in protected system paths from the result', async () => {
     await writeFile(join(root, 'ok.log'), 'x');
     const protectedItem: CleanableItem = { path: '/var/log/system.log', name: 'system.log', size: 5000, isDirectory: false };

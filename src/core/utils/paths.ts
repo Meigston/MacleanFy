@@ -32,6 +32,8 @@ export const PATHS = {
   cargoCache: join(HOME, '.cargo', 'registry'),
   nugetHttpCache: join(HOME, '.local', 'share', 'NuGet', 'http-cache'),
 
+  dockerDisk: join(HOME, 'Library', 'Containers', 'com.docker.docker', 'Data', 'vms', '0', 'data', 'Docker.raw'),
+
   iosBackups: join(HOME, 'Library', 'Application Support', 'MobileSync', 'Backup'),
 
   mailDownloads: join(HOME, 'Library', 'Containers', 'com.apple.mail', 'Data', 'Library', 'Mail Downloads'),
