@@ -59,7 +59,7 @@ export const TOOLS: ToolDef[] = [
     name: 'whole_disk',
     title: 'Disco inteiro',
     description:
-      'Onde está o espaço do disco inteiro, em partes que fecham a conta com o APFS: macOS, memória virtual, dados do sistema, caches, desenvolvimento, apps, pasta pessoal (por fatias: dev, IA, caches, iCloud, Fotos, Mail, Lixeira…). A primeira medida da pasta pessoal pode levar minutos: a ferramenta devolve uma tarefa pendente, e wait_job a acompanha. Os números já descontam o que engana o du (montagens de aparelhos, clones do APFS).',
+      'Onde está o espaço do disco inteiro, em partes que fecham a conta com o APFS: macOS, memória virtual, dados do sistema, caches, desenvolvimento, apps, pasta pessoal (por fatias: dev, IA, caches, iCloud, Fotos, Mail, Lixeira…). A primeira medida da pasta pessoal pode levar minutos: a ferramenta devolve uma tarefa pendente, e wait_job a acompanha. Os números já descontam as montagens de aparelhos e as cópias que o Chrome deixa de si mesmo. Se vier overcount, as pastas somam esse tanto a mais do que o disco usa, por causa de outros clones do APFS: não some os segmentos como se fossem espaço a liberar.',
     inputSchema: object({
       refresh: { type: 'boolean', description: 'Mede tudo de novo em vez de reaproveitar a medida recente.' },
       ...wait,
@@ -86,7 +86,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: 'scan',
     title: 'Analisar o Mac',
-    description: `Analisa o Mac nas categorias pedidas, ou em todas, e devolve o total de cada uma com os maiores itens. Nada é apagado. Item marcado "running" está aberto agora e não pode ser limpo. Categorias: ${categoryList}. Para limpeza inteligente comece por project-caches, ide-versions, installers, dev-cache, docker, simulators e trash; duplicates e large-files varrem a pasta pessoal inteira e demoram.`,
+    description: `Analisa o Mac nas categorias pedidas, ou em todas, e devolve o total de cada uma com os maiores itens. Nada é apagado. Item marcado "running" está aberto agora e não pode ser limpo. Categoria com "unmeasured" não foi medida, e o total zero dela não quer dizer que não há o que limpar: diga isso à pessoa. Categorias: ${categoryList}. Para limpeza inteligente comece por project-caches, ide-versions, installers, dev-cache, docker, simulators e trash; duplicates e large-files varrem a pasta pessoal inteira e demoram.`,
     inputSchema: object({
       categories: { type: 'array', items: { type: 'string', enum: CATEGORY_IDS }, description: 'Ids das categorias. Padrão: todas.' },
       top: { type: 'integer', minimum: 0, maximum: 50, description: 'Maiores itens por categoria na resposta (padrão 8).' },
@@ -201,6 +201,8 @@ const SIZE_KEYS = new Set([
   'data',
   'home',
   'systemVolumes',
+  'overcount',
+  'occupied',
   'removableTotal',
   'totalFreedSpace',
   'wouldFree',

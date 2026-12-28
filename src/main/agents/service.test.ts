@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { AiItemDTO, AiScanDTO, CleanSelection, ScanResultDTO } from '../../shared/api';
+import type { AiItemDTO, AiScanDTO, CleanSelection, ScanResultDTO, WholeDiskDTO } from '../../shared/api';
 import { isAgentPending, type AgentRequest } from '../../shared/agents';
 import { AgentService, type AgentDeps, type Approval } from './service';
 
@@ -93,6 +93,32 @@ describe('AgentService', () => {
     };
     expect(result.categories.map((c) => c.id)).toEqual(['project-caches', 'trash']);
     expect(result.categories[0]).toMatchObject({ total: 9 * GB, count: 3, running: 1 });
+  });
+
+  it('tells an unmeasured category from an empty one, in the scan and in its list', async () => {
+    const { call } = setup({
+      engine: {
+        scan: vi.fn(async (): Promise<ScanResultDTO[]> => [
+          { categoryId: 'docker', totalSize: 0, items: [], unmeasured: { reason: 'docker-off', occupied: 62 * GB } },
+          { categoryId: 'trash', totalSize: 0, items: [] },
+        ]),
+        clean: vi.fn(),
+      },
+    });
+    const { categories } = (await call('scan')) as { categories: Array<{ id: string; unmeasured?: unknown }> };
+    const unmeasured = { reason: 'docker-off', occupied: 62 * GB, message: expect.stringContaining('Docker está desligado') };
+    expect(categories.find((c) => c.id === 'docker')!.unmeasured).toEqual(unmeasured);
+    expect(categories.find((c) => c.id === 'trash')).not.toHaveProperty('unmeasured');
+    expect(await call('items', { category: 'docker' })).toMatchObject({ total: 0, unmeasured });
+  });
+
+  it('passes on how much the folders add up beyond the disk, only when they do', async () => {
+    const whole = { segments: [], home: null, snapshots: [], overcount: 0 };
+    const read = vi.fn(async () => whole as unknown as WholeDiskDTO);
+    const { call } = setup({ whole: { read, markChanged: vi.fn() } });
+    expect(await call('disk.whole')).not.toHaveProperty('overcount');
+    read.mockResolvedValueOnce({ ...whole, overcount: 9 * GB } as unknown as WholeDiskDTO);
+    expect(await call('disk.whole')).toMatchObject({ overcount: 9 * GB });
   });
 
   it('refuses unknown categories by name', async () => {
