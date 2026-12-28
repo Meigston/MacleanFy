@@ -14,6 +14,7 @@ import {
   type WholeSegmentDTO,
   type WholeSegmentId,
 } from '../shared/api';
+import { CLONE_MASK, addSkipped, cloneFolders, clonedBytes } from './clones';
 import { parseDuError, parseDuLine, type DiskMap } from './disk';
 import {
   BOOT_ROLES,
@@ -848,9 +849,14 @@ export class WholeDisk {
       try {
         const operands = await this.operands();
         if (this.outsideTask !== task) return;
-        const { sizes, denied } = await this.runDu(operands, task, onProgress);
+        const varFolder = userVarFolder(this.tmp, this.dataRoot);
+        const [{ sizes, denied }, clones] = await Promise.all([
+          this.runDu(operands, task, onProgress),
+          this.measureClones(varFolder, () => this.outsideTask === task),
+        ]);
         if (this.outsideTask !== task) return;
-        const carves = outsideCarves(this.dataRoot, userVarFolder(this.tmp, this.dataRoot), sizes);
+        for (const clone of clones) addSkipped(sizes, clone.path, clone.bytes);
+        const carves = outsideCarves(this.dataRoot, varFolder, sizes);
         this.outside = classifyOutside(sizes, operands, carves, denied, startedAt);
         this.outsideFailed = false;
       } catch {
@@ -867,6 +873,14 @@ export class WholeDisk {
     return task.done;
   }
 
+  /** As cópias que o navegador deixa de si mesmo, que o du pula: ele contaria cada clone inteiro. */
+  private async measureClones(varFolder: string | null, alive: () => boolean): Promise<Array<{ path: string; bytes: number }>> {
+    if (!varFolder) return [];
+    const apps = [join(this.dataRoot, 'Applications'), join(this.home, 'Applications')];
+    const folders = await cloneFolders(varFolder);
+    return Promise.all(folders.map(async (path) => ({ path, bytes: await clonedBytes(path, apps, alive) })));
+  }
+
   /** Uma execução só: o du conta cada arquivo com vários links uma vez por execução. */
   private runDu(
     operands: Operand[],
@@ -878,7 +892,7 @@ export class WholeDisk {
     if (operands.length === 0) return Promise.resolve({ sizes, denied });
 
     const roots = new Set(operands.map((operand) => operand.path));
-    const child = spawn(this.du, ['-k', '-x', '-d', String(OUTSIDE_DEPTH), ...roots], {
+    const child = spawn(this.du, ['-k', '-x', '-d', String(OUTSIDE_DEPTH), '-I', CLONE_MASK, ...roots], {
       stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, LC_ALL: 'C' },
     });

@@ -282,10 +282,12 @@ describe('WholeDisk (integração com pastas temporárias)', () => {
     expect(outside).toHaveLength(1);
     const [args] = outside;
     expect(args.slice(0, 4)).toEqual(['-k', '-x', '-d', '4']);
-    expect(new Set(args.slice(4))).toEqual(
+    // As cópias do navegador ficam fora do du: ele contaria cada clone inteiro.
+    expect(args.slice(4, 6)).toEqual(['-I', '*.code_sign_clone']);
+    expect(new Set(args.slice(6))).toEqual(
       new Set(['Applications', 'Library', 'private', 'System', 'Users/Shared'].map((relative) => join(dataRoot, relative)))
     );
-    for (const operand of args.slice(4)) {
+    for (const operand of args.slice(6)) {
       for (const forbidden of [home, join(dataRoot, 'Volumes'), join(dataRoot, 'home'), join(dataRoot, 'Users'), dataRoot]) {
         expect(operand === forbidden || forbidden.startsWith(operand + '/')).toBe(false);
       }
@@ -303,6 +305,31 @@ describe('WholeDisk (integração com pastas temporárias)', () => {
     expect(dto.measuredAt).not.toBeNull();
     expect(dto.stale).toBe(false);
     expect(dto.drift).toBe(0);
+  });
+
+  it('conta uma vez só as cópias que o Chrome deixa de si mesmo, e nada do que segue instalado', async () => {
+    const before = await make().whole.read({ measure: true, refresh: false });
+
+    // O instalado (B) e, nas cópias, três vezes ele e duas vezes a versão anterior (A), que só existe ali.
+    const app = join(dataRoot, 'Applications', 'Google Chrome.app');
+    await file('Applications/Google Chrome.app/Contents/Versions/B/framework', 700_000);
+    const old = join(root, 'old', 'Google Chrome.app');
+    await mkdir(join(old, 'Contents', 'Versions', 'A'), { recursive: true });
+    await writeFile(join(old, 'Contents', 'Versions', 'A', 'framework'), Buffer.alloc(600_000, 2));
+    const clones = join(dataRoot, VAR_FOLDER, 'X', 'com.google.Chrome.code_sign_clone');
+    for (const [name, source] of [['1', app], ['2', app], ['3', app], ['4', old], ['5', old]]) {
+      await mkdir(join(clones, `code_sign_clone.${name}`), { recursive: true });
+      // -c clona pelo APFS e -p guarda as datas, como o clonefile do navegador.
+      execFileSync('/bin/cp', ['-c', '-R', '-p', source, join(clones, `code_sign_clone.${name}`, 'Google Chrome.app.bundle')]);
+    }
+
+    const dto = await make().whole.read({ measure: true, refresh: false });
+    const grew = (id: WholeSegmentId) => (segmentOf(dto, id)?.bytes ?? 0) - (segmentOf(before, id)?.bytes ?? 0);
+    expect(duBytes(clones)).toBeGreaterThan(3_300_000);
+    expect(grew('caches')).toBe(600_000);
+    expect(grew('system-data')).toBe(0);
+    expect(grew('apps')).toBe(duBytes(app));
+    closes(dto);
   });
 
   it('com measure, cada segmento soma o que foi escrito nele, e a conta fecha com o total', async () => {
